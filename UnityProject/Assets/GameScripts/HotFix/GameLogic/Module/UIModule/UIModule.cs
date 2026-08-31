@@ -12,28 +12,24 @@ namespace GameLogic
     /// <summary>
     /// UI管理模块。
     /// </summary>
-    public sealed partial class UIModule : Singleton<UIModule>, IUpdate
+    public sealed partial class UIModule : Module, IUIModule, IUpdateModule
     {
         // 核心字段
-        private static Transform _instanceRoot = null;          // UI根节点变换组件
+        private Transform _uiRoot = null;                       // UI根节点变换组件
         private bool _enableErrorLog = true;                    // 是否启用错误日志
         private Camera _uiCamera = null;                        // UI专用摄像机
+        private IUIResourceLoader _resource;
         private readonly List<UIWindow> _uiStack = new List<UIWindow>(128); // 窗口堆栈
         private ErrorLogger _errorLogger;                       // 错误日志记录器
 
-        // 常量定义
-        public const int LAYER_DEEP = 2000; 
-        public const int WINDOW_DEEP = 100;
-        public const int WINDOW_HIDE_LAYER = 2; // Ignore Raycast
-        public const int WINDOW_SHOW_LAYER = 5; // UI
-
-        // 资源加载接口
-        public static IUIResourceLoader Resource;
-        
         /// <summary>
         /// UI根节点访问属性
         /// </summary>
-        public static Transform UIRoot => _instanceRoot;
+        internal Transform UIRoot => _uiRoot;
+
+        internal IUIResourceLoader Resource => _resource;
+
+        public Action<UIBase> Injector { get; set; }
 
         /// <summary>
         /// UI摄像机访问属性
@@ -46,12 +42,12 @@ namespace GameLogic
         /// 2. 初始化资源加载器
         /// 3. 配置错误日志系统
         /// </summary>
-        protected override void OnInit()
+        public override void OnInit()
         {
             var uiRoot = GameObject.Find("UIRoot");
             if (uiRoot != null)
             {
-                _instanceRoot = uiRoot.GetComponentInChildren<Canvas>()?.transform;
+                _uiRoot = uiRoot.GetComponentInChildren<Canvas>()?.transform;
                 _uiCamera = uiRoot.GetComponentInChildren<Camera>();
             }
             else
@@ -60,11 +56,11 @@ namespace GameLogic
                 return;
             }
             
-            Resource = new UIResourceLoader();
+            _resource = new UIResourceLoader();
 
-            UnityEngine.Object.DontDestroyOnLoad(_instanceRoot.parent != null ? _instanceRoot.parent : _instanceRoot);
+            UnityEngine.Object.DontDestroyOnLoad(_uiRoot.parent != null ? _uiRoot.parent : _uiRoot);
 
-            _instanceRoot.gameObject.layer = LayerMask.NameToLayer("UI");
+            _uiRoot.gameObject.layer = LayerMask.NameToLayer("UI");
 
             if (Debugger.Instance != null)
             {
@@ -99,7 +95,7 @@ namespace GameLogic
         /// 2. 关闭所有窗口
         /// 3. 销毁UI根节点
         /// </summary>
-        protected override void OnRelease()
+        public override void Shutdown()
         {
             if (_errorLogger != null)
             {
@@ -107,10 +103,20 @@ namespace GameLogic
                 _errorLogger = null;
             }
             CloseAll(isShutDown:true);
-            if (_instanceRoot != null && _instanceRoot.parent != null)
+            if (_uiRoot != null && _uiRoot.parent != null)
             {
-                UnityEngine.Object.Destroy(_instanceRoot.parent.gameObject);
+                UnityEngine.Object.Destroy(_uiRoot.parent.gameObject);
             }
+
+            _uiRoot = null;
+            _uiCamera = null;
+            _resource = null;
+            Injector = null;
+        }
+
+        internal void Inject(UIBase uiBase)
+        {
+            Injector?.Invoke(uiBase);
         }
 
         #region 设置安全区域
@@ -119,7 +125,7 @@ namespace GameLogic
         /// 设置屏幕安全区域（异形屏支持）。
         /// </summary>
         /// <param name="safeRect">安全区域矩形（基于屏幕像素坐标）。</param>
-        public static void ApplyScreenSafeRect(Rect safeRect)
+        public void ApplyScreenSafeRect(Rect safeRect)
         {
             CanvasScaler scaler = UIRoot.GetComponentInParent<CanvasScaler>();
             if (scaler == null)
@@ -151,7 +157,7 @@ namespace GameLogic
         /// <summary>
         /// 模拟IPhoneX异形屏
         /// </summary>
-        public static void SimulateIPhoneXNotchScreen()
+        public void SimulateIPhoneXNotchScreen()
         {
             Rect rect;
             if (Screen.height > Screen.width)
@@ -479,13 +485,13 @@ namespace GameLogic
 
         private void OnSortWindowDepth(int layer)
         {
-            int depth = layer * LAYER_DEEP;
+            int depth = layer * UIConst.LAYER_DEEP;
             for (int i = 0; i < _uiStack.Count; i++)
             {
                 if (_uiStack[i].WindowLayer == layer)
                 {
                     _uiStack[i].Depth = depth;
-                    depth += WINDOW_DEEP;
+                    depth += UIConst.WINDOW_DEEP;
                 }
             }
         }
@@ -527,11 +533,11 @@ namespace GameLogic
             if (attribute != null)
             {
                 string assetName = string.IsNullOrEmpty(attribute.Location) ? type.Name : attribute.Location;
-                window.Init(type.FullName, attribute.WindowLayer, attribute.FullScreen, assetName, attribute.FromResources, attribute.HideTimeToClose);
+                window.Init(this, type.FullName, attribute.WindowLayer, attribute.FullScreen, assetName, attribute.FromResources, attribute.HideTimeToClose);
             }
             else
             {
-                window.Init(type.FullName, (int)UILayer.UI, fullScreen: window.FullScreen, assetName: type.Name, fromResources: false, hideTimeToClose: 10);
+                window.Init(this, type.FullName, (int)UILayer.UI, fullScreen: window.FullScreen, assetName: type.Name, fromResources: false, hideTimeToClose: 10);
             }
 
             return window;
@@ -548,11 +554,11 @@ namespace GameLogic
             if (attribute != null)
             {
                 string assetName = string.IsNullOrEmpty(attribute.Location) ? type.Name : attribute.Location;
-                window.Init(type.FullName, attribute.WindowLayer, attribute.FullScreen, assetName, attribute.FromResources, attribute.HideTimeToClose);
+                window.Init(this, type.FullName, attribute.WindowLayer, attribute.FullScreen, assetName, attribute.FromResources, attribute.HideTimeToClose);
             }
             else
             {
-                window.Init(type.FullName, (int)UILayer.UI, fullScreen: window.FullScreen, assetName: type.Name, fromResources: false, hideTimeToClose: 10);
+                window.Init(this, type.FullName, (int)UILayer.UI, fullScreen: window.FullScreen, assetName: type.Name, fromResources: false, hideTimeToClose: 10);
             }
 
             return window;
@@ -709,7 +715,7 @@ namespace GameLogic
             _uiStack.Remove(window);
         }
 
-        public void OnUpdate()
+        public void Update(float elapseSeconds, float realElapseSeconds)
         {
             if (_uiStack == null)
             {

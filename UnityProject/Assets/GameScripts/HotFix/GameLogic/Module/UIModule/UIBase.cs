@@ -17,11 +17,14 @@ namespace GameLogic
 #endif
     public class UIBase
     {
-        /// <summary>
-        /// 依赖注入回调。外部可设置为接收一个 UIBase 实例的委托，
-        /// 在 UI 初始化或创建时由框架调用以注入所需的服务/依赖。
-        /// </summary>
-        public static Action<UIBase>? Injector;
+        private UIModule _owner;
+
+        internal UIModule Owner => _owner;
+
+        internal void SetOwner(UIModule owner)
+        {
+            _owner = owner;
+        }
 
         /// <summary>
         /// UI类型。
@@ -135,7 +138,7 @@ namespace GameLogic
         /// </summary>
         protected void Inject()
         {
-            Injector?.Invoke(this);
+            Owner.Inject(this);
         }
 
         /// <summary>
@@ -403,7 +406,7 @@ namespace GameLogic
         /// <returns>UIWidget实例。</returns>
         public T CreateWidgetByPath<T>(Transform parentTrans, string assetLocation, bool visible = true) where T : UIWidget, new()
         {
-            GameObject goInst = UIModule.Resource.LoadGameObject(assetLocation, parent: parentTrans);
+            GameObject goInst = Owner.Resource.LoadGameObject(assetLocation, parent: parentTrans);
             return CreateWidget<T>(goInst, visible);
         }
 
@@ -417,7 +420,7 @@ namespace GameLogic
         /// <returns>UIWidget实例。</returns>
         public async UniTask<T> CreateWidgetByPathAsync<T>(Transform parentTrans, string assetLocation, bool visible = true) where T : UIWidget, new()
         {
-            GameObject goInst = await UIModule.Resource.LoadGameObjectAsync(assetLocation, parentTrans, gameObject.GetCancellationTokenOnDestroy());
+            GameObject goInst = await Owner.Resource.LoadGameObjectAsync(assetLocation, parentTrans, gameObject.GetCancellationTokenOnDestroy());
             return CreateWidget<T>(goInst, visible);
         }
 

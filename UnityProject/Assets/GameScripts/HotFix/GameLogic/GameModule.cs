@@ -1,4 +1,8 @@
-﻿using GameLogic;
+using GameLogic;
+using GameLogic.CameraSystem;
+using GameLogic.Combat.Hotbar;
+using GameLogic.Combat.Input;
+using GameLogic.World;
 using TEngine;
 using Object = UnityEngine.Object;
 
@@ -60,9 +64,9 @@ public class GameModule
     /// <summary>
     /// 获取UI模块。
     /// </summary>
-    public static UIModule UI => _ui ??= UIModule.Instance;
+    public static IUIModule UI => _ui ??= Get<IUIModule>();
 
-    private static UIModule _ui;
+    private static IUIModule _ui;
 
     /// <summary>
     /// 获取场景模块。
@@ -84,6 +88,22 @@ public class GameModule
     public static ILocalizationModule Localization => _localization ??= Get<ILocalizationModule>();
     
     private static ILocalizationModule _localization;
+
+    internal static IInputModule Input => _input ??= Get<IInputModule>();
+
+    private static IInputModule _input;
+
+    internal static IHotbarModule Hotbar => _hotbar ??= Get<IHotbarModule>();
+
+    private static IHotbarModule _hotbar;
+
+    internal static ICameraModule Camera => _camera ??= Get<ICameraModule>();
+
+    private static ICameraModule _camera;
+
+    internal static IWorldModule World => m_World ??= Get<IWorldModule>();
+
+    private static IWorldModule m_World;
     #endregion
     
     /// <summary>
@@ -114,5 +134,9 @@ public class GameModule
         _scene = null;
         _timer = null;
         _localization = null;
+        _input = null;
+        _hotbar = null;
+        _camera = null;
+        m_World = null;
     }
 }

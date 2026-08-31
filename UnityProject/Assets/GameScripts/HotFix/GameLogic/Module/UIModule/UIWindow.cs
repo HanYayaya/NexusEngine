@@ -146,7 +146,7 @@ namespace GameLogic
             {
                 if (_canvas != null)
                 {
-                    return _canvas.gameObject.layer == UIModule.WINDOW_SHOW_LAYER;
+                    return _canvas.gameObject.layer == UIConst.WINDOW_SHOW_LAYER;
                 }
                 else
                 {
@@ -158,7 +158,7 @@ namespace GameLogic
             {
                 if (_canvas != null)
                 {
-                    int setLayer = value ? UIModule.WINDOW_SHOW_LAYER : UIModule.WINDOW_HIDE_LAYER;
+                    int setLayer = value ? UIConst.WINDOW_SHOW_LAYER : UIConst.WINDOW_HIDE_LAYER;
                     if (_canvas.gameObject.layer == setLayer)
                         return;
 
@@ -234,8 +234,9 @@ namespace GameLogic
 
         #endregion
 
-        public void Init(string name, int layer, bool fullScreen, string assetName, bool fromResources, int hideTimeToClose)
+        public void Init(UIModule owner, string name, int layer, bool fullScreen, string assetName, bool fromResources, int hideTimeToClose)
         {
+            SetOwner(owner);
             WindowName = name;
             WindowLayer = layer;
             FullScreen = fullScreen;
@@ -319,18 +320,18 @@ namespace GameLogic
             {
                 if (isAsync)
                 {
-                    var uiInstance = await UIModule.Resource.LoadGameObjectAsync(location, parent: UIModule.UIRoot);
+                    var uiInstance = await Owner.Resource.LoadGameObjectAsync(location, parent: Owner.UIRoot);
                     Handle_Completed(uiInstance);
                 }
                 else
                 {
-                    var uiInstance = UIModule.Resource.LoadGameObject(location, parent: UIModule.UIRoot);
+                    var uiInstance = Owner.Resource.LoadGameObject(location, parent: Owner.UIRoot);
                     Handle_Completed(uiInstance);
                 }
             }
             else
             {
-                GameObject panel = Object.Instantiate(Resources.Load<GameObject>(location), UIModule.UIRoot);
+                GameObject panel = Object.Instantiate(Resources.Load<GameObject>(location), Owner.UIRoot);
                 Handle_Completed(panel);
             }
         }
@@ -503,12 +504,12 @@ namespace GameLogic
         
         protected virtual void Hide()
         {
-            UIModule.Instance.HideUI(this.GetType());
+            Owner.HideUI(this.GetType());
         }
 
         protected virtual void Close()
         {
-            UIModule.Instance.CloseUI(this.GetType());
+            Owner.CloseUI(this.GetType());
         }
         
         internal void CancelHideToCloseTimer()

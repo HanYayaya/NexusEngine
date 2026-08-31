@@ -163,7 +163,7 @@ namespace GameLogic
         /// <returns></returns>
         public bool CreateByPath(string resPath, UIBase parentUI, Transform parentTrans = null, bool visible = true)
         {
-            GameObject goInst = UIModule.Resource.LoadGameObject(resPath, parent: parentTrans);
+            GameObject goInst = parentUI.Owner.Resource.LoadGameObject(resPath, parent: parentTrans);
             if (goInst == null)
             {
                 return false;
@@ -206,6 +206,7 @@ namespace GameLogic
             }
 
             RestChildCanvas(parentUI);
+            SetOwner(parentUI.Owner);
             _parent = parentUI;
             Parent.ListChild.Add(this);
             Parent.SetUpdateDirty();
@@ -266,7 +267,7 @@ namespace GameLogic
                 for (var index = 0; index < listCanvas.Length; index++)
                 {
                     var childCanvas = listCanvas[index];
-                    childCanvas.sortingOrder = parentCanvas.sortingOrder + childCanvas.sortingOrder % UIModule.WINDOW_DEEP;
+                    childCanvas.sortingOrder = parentCanvas.sortingOrder + childCanvas.sortingOrder % UIConst.WINDOW_DEEP;
                 }
             }
         }

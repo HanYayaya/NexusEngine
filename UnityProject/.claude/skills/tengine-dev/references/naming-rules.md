@@ -22,10 +22,10 @@
 #### 字段与方法
 
 ```csharp
-// 私有字段：_小驼峰（组件引用见下方 UI 前缀）
-private int _currentHp;
+// 私有字段：m_ + 大驼峰（组件引用见下方 UI 前缀）
+private int m_CurrentHp;
 private const int MAX_LEVEL = 100;      // 常量全大写下划线
-public int CurrentHp => _currentHp;     // 公开属性大驼峰
+public int CurrentHp => m_CurrentHp;    // 公开属性大驼峰
 public event Action OnDead;             // 事件大驼峰
 
 // 异步方法：Async 后缀
@@ -87,8 +87,8 @@ public async UniTask<int> GetDataAsync() { }
 public async UniTaskVoid StartBattleAsync() { }  // 调用方加 .Forget()
 
 // ✅ CancellationToken 防止销毁后回调
-private CancellationTokenSource _cts = new();
-protected override void OnDestroy() { _cts.Cancel(); _cts.Dispose(); }
+private CancellationTokenSource m_Cts = new();
+protected override void OnDestroy() { m_Cts.Cancel(); m_Cts.Dispose(); }
 
 // ✅ 并发加载
 var (a, b, c) = await UniTask.WhenAll(LoadA(), LoadB(), LoadC());

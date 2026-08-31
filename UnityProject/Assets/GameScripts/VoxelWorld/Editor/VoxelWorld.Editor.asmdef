@@ -1,0 +1,18 @@
+{
+    "name": "VoxelWorld.Editor",
+    "rootNamespace": "VoxelWorld.Editor",
+    "references": [
+        "GUID:9ef2a9f0d7c24e7a8a1cb1dd7fca27ad"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
