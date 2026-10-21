@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+MonoBehaviour:
+  m_ObjectHideFlags: 53
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db6878491718438d80199ee09a74564e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_AbilityRoots:
+  - m_DisplayName: Ability
+    m_FolderGuid: 334026c70dd0ff444bdf5022aa56d8af
+    m_IsDefault: 1
+  m_GameplayEffectRoots:
+  - m_DisplayName: GAS
+    m_FolderGuid: d8c06ce82198c554caaba1a68945d29b
+    m_IsDefault: 1
+  m_AttributeRoots:
+  - m_DisplayName: Attributes
+    m_FolderGuid: 4511e29b37d00ef40a9c47d2251a9650
+    m_IsDefault: 1
+  m_GameplayTagConfigGuid: 1f0ae93ff860cd040a4765d7cc1dc8a9

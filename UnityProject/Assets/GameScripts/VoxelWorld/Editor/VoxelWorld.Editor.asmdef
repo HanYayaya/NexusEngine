@@ -2,7 +2,8 @@
     "name": "VoxelWorld.Editor",
     "rootNamespace": "VoxelWorld.Editor",
     "references": [
-        "GUID:9ef2a9f0d7c24e7a8a1cb1dd7fca27ad"
+        "GUID:9ef2a9f0d7c24e7a8a1cb1dd7fca27ad",
+        "GUID:9ed83cd602d5447aa401ef46a40eeae4"
     ],
     "includePlatforms": [
         "Editor"

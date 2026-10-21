@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83bdfd3a2145441a89cb4d5ee39d03a1, type: 3}
+  m_Name: GameplayTagConfig
+  m_EditorClassIdentifier: 
+  m_NextId: 8
+  m_Tags:
+  - m_Tag:
+      m_Id: 1
+    m_Name: NewTag
+    m_Parent:
+      m_Id: 0
+  - m_Tag:
+      m_Id: 4
+    m_Name: NewTag2
+    m_Parent:
+      m_Id: 0
+  - m_Tag:
+      m_Id: 5
+    m_Name: NewTag
+    m_Parent:
+      m_Id: 4
+  - m_Tag:
+      m_Id: 6
+    m_Name: NewTagss
+    m_Parent:
+      m_Id: 0
+  - m_Tag:
+      m_Id: 7
+    m_Name: NewTag3
+    m_Parent:
+      m_Id: 1
