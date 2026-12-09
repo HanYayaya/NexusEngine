@@ -1,0 +1,6 @@
+{
+    "name": "NexusEngine.AOT",
+    "rootNamespace": "NexusEngine",
+    "references": ["UniTask", "YooAsset", "HybridCLR.Runtime", "UnityEngine.UI"],
+    "autoReferenced": true
+}

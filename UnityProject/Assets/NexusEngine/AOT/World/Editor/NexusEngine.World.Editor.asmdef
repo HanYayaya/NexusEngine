@@ -1,0 +1,7 @@
+{
+    "name": "NexusEngine.World.Editor",
+    "rootNamespace": "NexusEngine.World.Editor",
+    "references": ["NexusEngine.AOT", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

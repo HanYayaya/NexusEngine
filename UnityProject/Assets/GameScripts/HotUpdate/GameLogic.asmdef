@@ -1,0 +1,9 @@
+{
+    "name": "GameLogic",
+    "rootNamespace": "GameLogic",
+    "references": [
+        "NexusEngine.AOT", "UniTask", "GASLite.Runtime", "VoxelWorld.Runtime",
+        "Unity.InputSystem", "Cinemachine"
+    ],
+    "autoReferenced": false
+}

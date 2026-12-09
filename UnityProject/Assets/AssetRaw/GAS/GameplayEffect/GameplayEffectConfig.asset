@@ -17,30 +17,31 @@ MonoBehaviour:
   m_DurationPolicy: 2
   m_Duration: 0
   m_Modifiers:
-  - m_AttributeId: 0
+  - m_Attribute: {fileID: 11400000, guid: d575bd356453fe942a3741c8b10ef3a5, type: 2}
     m_Operation: 0
     m_Magnitude:
       rid: 1220358288828530784
     m_Priority: 0
-  - m_AttributeId: 0
+  - m_Attribute: {fileID: 0}
     m_Operation: 0
     m_Magnitude:
       rid: 1220358288828530790
     m_Priority: 0
-  m_GrantedTags: 000000000000000000000000000000000000000000000000
+  m_GrantedTags:
+  - m_Id: 7
   m_SourceRequirements:
-    m_RequiredTags: 
-    m_BlockedTags: 
+    m_RequiredTags: []
+    m_BlockedTags: []
   m_TargetRequirements:
-    m_RequiredTags: 000000000000000000000000000000000000000000000000
-    m_BlockedTags: 
+    m_RequiredTags: []
+    m_BlockedTags: []
   references:
     version: 2
     RefIds:
     - rid: 1220358288828530784
       type: {class: ConstantMagnitudeConfig, ns: GameLogic.Combat.GAS, asm: GASLite.Runtime}
       data:
-        m_Value: 0
+        m_Value: 1
     - rid: 1220358288828530790
       type: {class: ConstantMagnitudeConfig, ns: GameLogic.Combat.GAS, asm: GASLite.Runtime}
       data:
