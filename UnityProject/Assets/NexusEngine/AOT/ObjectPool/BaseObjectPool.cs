@@ -3,13 +3,15 @@ using System.Collections.Generic;
 
 namespace NexusEngine.ObjectPool
 {
-    public abstract class BaseObjectPool
+    public abstract class BaseObjectPool : IDisposable
     {
         private readonly Dictionary<Type, Pool> m_Pools = new Dictionary<Type, Pool>();
         private double m_IdleSeconds;
         private double m_CurrentSeconds;
 
         internal double CurrentSeconds => m_CurrentSeconds;
+
+        protected internal bool IsDisposed { get; private set; }
 
         protected virtual double ClearSeconds => 60d;
 
@@ -51,6 +53,7 @@ namespace NexusEngine.ObjectPool
             }
 
             ResetClearTime();
+            
             return pool.Get();
         }
 
@@ -75,6 +78,17 @@ namespace NexusEngine.ObjectPool
             {
                 pool.Clear();
             }
+        }
+
+        public void Dispose()
+        {
+            if (IsDisposed) return;
+
+            IsDisposed = true;
+            
+            ClearAll();
+            
+            m_Pools.Clear();
         }
     }
 }

@@ -26,6 +26,7 @@ namespace NexusEngine.UI
         private readonly Dictionary<Type, WindowEntry> m_Windows = new Dictionary<Type, WindowEntry>();
         private readonly List<WindowEntry>[] m_LayerWindows;
         private readonly List<UIWindow> m_UpdateWindows = new List<UIWindow>();
+        private bool m_IsDisposed;
 
         public UIManager(Transform[] layers, UIObjectPool pool)
         {
@@ -107,9 +108,9 @@ namespace NexusEngine.UI
                 }
             }
 
-            foreach (var window in m_UpdateWindows)
+            for (int i = 0; i < m_UpdateWindows.Count; i++)
             {
-                window.Update(deltaSeconds, unscaledDeltaSeconds);
+                m_UpdateWindows[i].Update(deltaSeconds, unscaledDeltaSeconds);
             }
 
             m_Pool.Update(unscaledDeltaSeconds);
@@ -213,7 +214,26 @@ namespace NexusEngine.UI
 
         public void Dispose()
         {
-            throw new NotImplementedException();
+            if (m_IsDisposed) return;
+
+            m_IsDisposed = true;
+
+            var entries = new List<WindowEntry>(m_Windows.Values);
+            m_Windows.Clear();
+            foreach (var layer in m_LayerWindows)
+            {
+                layer.Clear();
+            }
+
+            m_UpdateWindows.Clear();
+
+            foreach (var entry in entries)
+            {
+                entry.Completion.TrySetCanceled();
+                entry.Window?.Close();
+            }
+
+            m_Pool.Dispose();
         }
     }
 }

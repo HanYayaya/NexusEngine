@@ -53,6 +53,12 @@ namespace NexusEngine.ObjectPool
 
         public void Return(PoolObject value)
         {
+            if (m_Owner.IsDisposed)
+            {
+                value.InternalPoolDestroy();
+                return;
+            }
+
             if (m_Count == m_Items.Length)
             {
                 RemoveFirst().InternalPoolDestroy();
