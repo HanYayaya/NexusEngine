@@ -7,12 +7,12 @@ using Object = UnityEngine.Object;
 
 namespace NexusEngine.UI
 {
-    public class UIComponent : Entity, IAwake<ResourceManager>, IUpdate, IDestroy
+    public class UIComponent : Entity, IAwake<IResourceManager>, IUpdate, IDestroy
     {
         private GameObject m_UIRoot;
         private UIManager m_UIManager;
 
-        public void Awake(ResourceManager resourceManager)
+        public void Awake(IResourceManager resourceManager)
         {
             m_UIRoot = GameObject.Find("UIRoot");
             if (m_UIRoot == null)

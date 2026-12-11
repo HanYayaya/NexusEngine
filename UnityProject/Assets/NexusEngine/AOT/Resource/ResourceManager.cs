@@ -15,6 +15,21 @@ namespace NexusEngine.Resource
             m_Package = package;
         }
 
+        public AssetInfo[] GetAssetInfos(string[] tags)
+        {
+            return m_Package.GetAssetInfos(tags);
+        }
+
+        public AssetHandle LoadAssetAsync(AssetInfo assetInfo, uint priority = 0)
+        {
+            return m_Package.LoadAssetAsync(assetInfo, priority);
+        }
+
+        public AssetHandle LoadAssetAsync<T>(string location, uint priority = 0) where T : UnityEngine.Object
+        {
+            return m_Package.LoadAssetAsync<T>(location, priority);
+        }
+
         public async UniTask<GameObject> InstantiateAsync(string location, Transform parent)
         {
             var handle = m_Package.LoadAssetAsync<GameObject>(location);
@@ -27,7 +42,10 @@ namespace NexusEngine.Resource
                     throw new InvalidOperationException($"资源加载失败：{location}，{handle.Error}");
                 }
 
-                instance = Object.Instantiate(handle.GetAssetObject<GameObject>(), parent, false);
+                var iHandle = Object.InstantiateAsync(handle.GetAssetObject<GameObject>(), parent);
+                await iHandle;
+                
+                instance = iHandle.Result[0];
                 var reference = instance.GetComponent<AssetReference>();
                 if (reference == null)
                 {

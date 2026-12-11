@@ -1,4 +1,3 @@
-using Cysharp.Threading.Tasks;
 using NexusEngine.Launch;
 using NexusEngine.World;
 using UnityEngine;
@@ -9,7 +8,6 @@ namespace NexusEngine
     {
         private static Entry s_Instance;
         private Scene m_Root { get; set; }
-        private LaunchComponent m_Launch;
         
         public void Awake()
         {
@@ -24,8 +22,7 @@ namespace NexusEngine
             TimeInfo.SampleFrame();
             m_Root = Scene.CreateRoot("Root");
 
-            m_Launch = m_Root.AddComponent<LaunchComponent>();
-            m_Launch.LaunchAsync().Forget(Debug.LogException);
+            m_Root.AddComponent<LaunchComponent>();
         }
     
         public void Update()
@@ -42,7 +39,6 @@ namespace NexusEngine
             if (s_Instance != this)
                 return;
 
-            m_Launch?.Cancel();
             try
             {
                 m_Root?.Dispose();
@@ -50,8 +46,6 @@ namespace NexusEngine
             finally
             {
                 m_Root = null;
-                m_Launch?.ShutdownResources();
-                m_Launch = null;
                 s_Instance = null;
             }
         }
