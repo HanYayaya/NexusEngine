@@ -7,6 +7,8 @@ namespace NexusEngine.UI
     {
         public string Location { get; }
 
+        public UIResources Source { get; set; } = UIResources.Packages;
+
         public WidgetAttribute(string location)
         {
             Location = location;

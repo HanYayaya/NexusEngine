@@ -1,12 +1,23 @@
 using System;
+using System.Threading;
 
 namespace NexusEngine.ObjectPool
 {
     public abstract class PoolObject : IDisposable
     {
+        private static long s_InstanceId;
+
+        public long InstanceId { get; private set; }
+
         internal Pool OwnerPool { get; set; }
 
         internal double ReturnTimeSeconds { get; set; }
+
+        internal void BindPool(Pool pool)
+        {
+            OwnerPool = pool;
+            InstanceId = Interlocked.Increment(ref s_InstanceId);
+        }
 
         public void Dispose()
         {
@@ -14,6 +25,7 @@ namespace NexusEngine.ObjectPool
             if (pool == null) return;
 
             OwnerPool = null;
+            InstanceId = 0;
             OnPoolReturn();
             pool.Return(this);
         }
@@ -21,6 +33,7 @@ namespace NexusEngine.ObjectPool
         internal void InternalPoolDestroy()
         {
             OwnerPool = null;
+            InstanceId = 0;
             ReturnTimeSeconds = 0d;
             
             OnPoolDestroy();

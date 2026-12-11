@@ -1,29 +1,41 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace NexusEngine.UI
 {
-    public sealed class UIManager
+    public sealed class UIManager : IDisposable
     {
+        private const int LayerOrderSpan = 200;
+        private const int WindowOrderSpan = 20;
+        private const int MaxWindowsPerLayer = LayerOrderSpan / WindowOrderSpan;
+
         private sealed class WindowEntry
         {
+            public UILayer Layer;
+            public int SortingOrder;
             public UIWindow Window;
             public bool Visible = true;
             public readonly UniTaskCompletionSource<UIWindow> Completion = new UniTaskCompletionSource<UIWindow>();
         }
 
-        private readonly Transform m_Root;
+        private readonly Transform[] m_Layers;
         private readonly UIObjectPool m_Pool;
         private readonly Dictionary<Type, WindowEntry> m_Windows = new Dictionary<Type, WindowEntry>();
-        private readonly List<WindowEntry> m_Order = new List<WindowEntry>();
+        private readonly List<WindowEntry>[] m_LayerWindows;
         private readonly List<UIWindow> m_UpdateWindows = new List<UIWindow>();
 
-        public UIManager(Transform root, UIObjectPool pool)
+        public UIManager(Transform[] layers, UIObjectPool pool)
         {
-            m_Root = root;
+            m_Layers = layers;
             m_Pool = pool;
+            m_LayerWindows = new List<WindowEntry>[layers.Length];
+            for (int i = 0; i < m_LayerWindows.Length; i++)
+            {
+                m_LayerWindows[i] = new List<WindowEntry>();
+            }
         }
 
         public async UniTask<T> OpenAsync<T>() where T : UIWindow, new()
@@ -32,22 +44,30 @@ namespace NexusEngine.UI
             if (m_Windows.TryGetValue(type, out var entry))
             {
                 entry.Visible = true;
-                m_Order.Remove(entry);
-                m_Order.Add(entry);
+                MoveToTop(entry);
                 if (entry.Window != null)
                 {
                     entry.Window.Refresh();
                     entry.Window.Visible = true;
                 }
 
-                SortWindows();
                 return (T)await entry.Completion.Task;
             }
 
-            entry = new WindowEntry();
+            var settings = type.GetCustomAttribute<WindowAttribute>(false);
+            if (settings == null)
+            {
+                throw new InvalidOperationException($"窗口 {type.Name} 需要通过 Window 特性声明资源地址。");
+            }
+
+            entry = new WindowEntry { Layer = settings.Layer };
+            
+            MoveToTop(entry);
+            
             m_Windows.Add(type, entry);
-            m_Order.Add(entry);
-            LoadWindowAsync<T>(type, entry).Forget();
+            
+            LoadWindowAsync<T>(entry, settings).Forget();
+            
             return (T)await entry.Completion.Task;
         }
 
@@ -76,11 +96,14 @@ namespace NexusEngine.UI
         public void Update(float deltaSeconds, float unscaledDeltaSeconds)
         {
             m_UpdateWindows.Clear();
-            foreach (var entry in m_Order)
+            foreach (var entries in m_LayerWindows)
             {
-                if (entry.Window != null)
+                foreach (var entry in entries)
                 {
-                    m_UpdateWindows.Add(entry.Window);
+                    if (entry.Window != null)
+                    {
+                        m_UpdateWindows.Add(entry.Window);
+                    }
                 }
             }
 
@@ -92,19 +115,38 @@ namespace NexusEngine.UI
             m_Pool.Update(unscaledDeltaSeconds);
         }
 
-        private async UniTask LoadWindowAsync<T>(Type type, WindowEntry entry) where T : UIWindow, new()
+        private async UniTask LoadWindowAsync<T>(WindowEntry entry, WindowAttribute settings) where T : UIWindow, new()
         {
-            var window = await m_Pool.GetWindowAsync<T>(m_Root);
-            if (!IsCurrentEntry(type, entry))
+            var type = typeof(T);
+            var parent = m_Layers[(int)settings.Layer];
+            try
             {
-                window.Close();
-                return;
-            }
+                var window = await m_Pool.GetWindowAsync<T>(parent, settings);
+                if (!IsCurrentEntry(type, entry))
+                {
+                    window.Visible = false;
+                    window.Dispose();
+                    return;
+                }
 
-            entry.Window = window;
-            window.Visible = entry.Visible;
-            SortWindows();
-            entry.Completion.TrySetResult(window);
+                entry.Window = window;
+                window.SortingOrder = entry.SortingOrder;
+                
+                window.Open(parent, null);
+                window.Visible = entry.Visible;
+                
+                entry.Completion.TrySetResult(window);
+            }
+            catch (OperationCanceledException exception)
+            {
+                RemoveEntry(type, entry);
+                entry.Completion.TrySetCanceled(exception.CancellationToken);
+            }
+            catch (Exception exception)
+            {
+                RemoveEntry(type, entry);
+                entry.Completion.TrySetException(exception);
+            }
         }
 
         private bool IsCurrentEntry(Type type, WindowEntry entry)
@@ -117,19 +159,61 @@ namespace NexusEngine.UI
             if (!IsCurrentEntry(type, entry)) return;
 
             m_Windows.Remove(type);
-            m_Order.Remove(entry);
-            SortWindows();
+            m_LayerWindows[(int)entry.Layer].Remove(entry);
         }
 
-        private void SortWindows()
+        private void MoveToTop(WindowEntry entry)
         {
-            for (int i = 0; i < m_Order.Count; i++)
+            var entries = m_LayerWindows[(int)entry.Layer];
+            int index = entries.IndexOf(entry);
+            if (index >= 0 && index == entries.Count - 1) return;
+
+            if (index < 0 && entries.Count >= MaxWindowsPerLayer)
             {
-                if (m_Order[i].Window != null)
-                {
-                    m_Order[i].Window.SortingOrder = i;
-                }
+                throw new InvalidOperationException($"UI 层 {entry.Layer} 最多容纳 {MaxWindowsPerLayer} 个窗口。");
             }
+
+            if (index >= 0)
+            {
+                entries.RemoveAt(index);
+            }
+
+            int baseOrder = (int)entry.Layer * LayerOrderSpan;
+            int nextOrder = entries.Count == 0 ? baseOrder : entries[^1].SortingOrder + WindowOrderSpan;
+
+            if (nextOrder >= baseOrder + LayerOrderSpan)
+            {
+                CompactLayer(entry.Layer);
+                nextOrder = baseOrder + entries.Count * WindowOrderSpan;
+            }
+
+            entries.Add(entry);
+            
+            SetSortingOrder(entry, nextOrder);
+        }
+
+        private void CompactLayer(UILayer layer)
+        {
+            var entries = m_LayerWindows[(int)layer];
+            int baseOrder = (int)layer * LayerOrderSpan;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                SetSortingOrder(entries[i], baseOrder + i * WindowOrderSpan);
+            }
+        }
+
+        private static void SetSortingOrder(WindowEntry entry, int order)
+        {
+            entry.SortingOrder = order;
+            if (entry.Window != null)
+            {
+                entry.Window.SortingOrder = order;
+            }
+        }
+
+        public void Dispose()
+        {
+            throw new NotImplementedException();
         }
     }
 }

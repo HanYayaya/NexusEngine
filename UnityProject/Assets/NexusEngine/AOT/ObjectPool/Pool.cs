@@ -47,7 +47,7 @@ namespace NexusEngine.ObjectPool
                 value = (PoolObject)Activator.CreateInstance(m_Type);
             }
 
-            value.OwnerPool = this;
+            value.BindPool(this);
             return value;
         }
 

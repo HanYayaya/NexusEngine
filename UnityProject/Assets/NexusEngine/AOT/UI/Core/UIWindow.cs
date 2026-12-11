@@ -40,6 +40,10 @@ namespace NexusEngine.UI
                 CanvasGroup = gameObject.AddComponent<CanvasGroup>();
             }
 
+            CanvasGroup.alpha = 0f;
+            CanvasGroup.interactable = false;
+            CanvasGroup.blocksRaycasts = false;
+
             GraphicRaycaster = gameObject.GetComponent<GraphicRaycaster>();
             Canvas.overrideSorting = true;
             Canvas.enabled = true;

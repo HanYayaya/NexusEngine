@@ -28,12 +28,16 @@ namespace NexusEngine.UI
 
         public abstract bool Visible { get; set; }
 
-        internal void Create(GameObject gameObject)
+        internal void Create(Transform poolParent, GameObject gameObject)
         {
             if (IsCreated || IsDestroyed) return;
 
+            m_PoolParent = poolParent;
+            
             BindView(gameObject);
+            
             IsCreated = true;
+            
             OnCreate();
         }
         
@@ -44,11 +48,10 @@ namespace NexusEngine.UI
             RectTransform = Transform as RectTransform;
         }
         
-        internal void Open(Transform poolParent, Transform parent, UIBase owner)
+        internal void Open(Transform parent, UIBase owner)
         {
             if (!IsCreated || IsOpen) return;
 
-            m_PoolParent = poolParent;
             owner?.AddChild(this);
             Transform.SetParent(parent, false);
             IsOpen = true;

@@ -7,8 +7,13 @@ namespace NexusEngine.UI
     {
         public string Location { get; }
 
-        public WindowAttribute(string location)
+        public UILayer Layer { get; set; }
+
+        public UIResources Source { get; set; } = UIResources.Packages;
+
+        public WindowAttribute(string location, UILayer layer = UILayer.Middle)
         {
+            Layer = layer;
             Location = location;
         }
     }

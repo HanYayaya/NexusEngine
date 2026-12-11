@@ -32,9 +32,15 @@ namespace NexusEngine.Launch
             Stage = LaunchStage.None;
             Error = null;
             m_Lifetime = new CancellationTokenSource();
-            m_Resources = Root.AddComponent<ResourceComponent>();
+            m_Resources = Root.AddComponent<ResourceComponent, ResourcePackage>(null);
         }
 
+        // 启动流程
+        // 初始化必要组件 这里主要是UI组件+资源组件
+        // 资源和启动初始化
+        // 初始化完成 创建CurrentSceneComponent => 创建场景和切换场景
+        // 开始进入游戏
+        
         public async UniTask LaunchAsync()
         {
             if (Stage != LaunchStage.None)
@@ -82,7 +88,6 @@ namespace NexusEngine.Launch
                     m_Loading.SetProgress("下载启动资源", 0.25f + progress * 0.4f);
                 });
                 m_Downloader = null;
-                m_Resources.Initialize(package);
 
                 SetStage(LaunchStage.LoadCode, "加载游戏代码", 0.7f);
                 Assembly assembly = await HotUpdateLoader.LoadAsync(package, m_Settings, token);

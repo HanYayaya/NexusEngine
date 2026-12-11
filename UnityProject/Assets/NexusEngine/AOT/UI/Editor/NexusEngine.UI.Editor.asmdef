@@ -1,0 +1,7 @@
+{
+    "name": "NexusEngine.UI.Editor",
+    "rootNamespace": "NexusEngine.UI.Editor",
+    "references": ["NexusEngine.AOT"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
