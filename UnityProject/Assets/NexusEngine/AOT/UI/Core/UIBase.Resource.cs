@@ -23,7 +23,7 @@ namespace NexusEngine.UI
 
         protected void SetSprite(Image image, string location)
         {
-            SetSpriteAsync(image, location).Forget(Debug.LogException);
+            SetSpriteAsync(image, location).Forget(Log.Exception);
         }
 
         private async UniTask SetSpriteAsync(Image image, string location)

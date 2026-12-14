@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using System.Collections.Generic;
 using VoxelWorld.Runtime;
+using Log = NexusEngine.Log;
 
 namespace VoxelWorld.Editor
 {
@@ -168,7 +169,7 @@ namespace VoxelWorld.Editor
 
             if (!VoxelWorldSettingsValidation.TryValidate(dynamicObject.Settings, out string settingsError))
             {
-                Debug.LogError($"Dynamic voxel baking failed: {settingsError}", dynamicObject);
+                Log.Error(dynamicObject, "Dynamic voxel baking failed: {0}", settingsError);
                 return;
             }
 
@@ -190,12 +191,12 @@ namespace VoxelWorld.Editor
 
                 if (colliderCount == 0)
                 {
-                    Debug.LogWarning("No eligible BoxCollider or MeshCollider was found for this DynamicVoxelObject.", dynamicObject);
+                    Log.Warning(dynamicObject, "No eligible BoxCollider or MeshCollider was found for this DynamicVoxelObject.");
                 }
             }
             catch (System.Exception exception)
             {
-                Debug.LogError($"Dynamic voxel baking failed: {exception.Message}", dynamicObject);
+                Log.Exception(new System.InvalidOperationException("Dynamic voxel baking failed.", exception), dynamicObject);
             }
         }
 
@@ -243,7 +244,7 @@ namespace VoxelWorld.Editor
             }
             catch (System.Exception exception)
             {
-                Debug.LogError($"Failed to create DynamicVoxelAsset at '{path}': {exception.Message}", dynamicObject);
+                Log.Exception(new System.InvalidOperationException($"Failed to create DynamicVoxelAsset at '{path}'.", exception), dynamicObject);
                 DestroyImmediate(asset);
                 return false;
             }

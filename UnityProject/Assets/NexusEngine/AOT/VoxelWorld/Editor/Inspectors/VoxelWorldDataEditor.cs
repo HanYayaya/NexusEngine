@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using VoxelWorld.Runtime;
+using Log = NexusEngine.Log;
 using RuntimeVoxelWorld = VoxelWorld.Runtime.VoxelWorld;
 
 namespace VoxelWorld.Editor
@@ -192,7 +193,7 @@ namespace VoxelWorld.Editor
                     m_Data.StaticAsset.Settings,
                     out string settingsError))
             {
-                Debug.LogError($"Voxel world initialization failed: {settingsError}", m_Data);
+                Log.Error(m_Data, "Voxel world initialization failed: {0}", settingsError);
                 return;
             }
 
@@ -202,7 +203,7 @@ namespace VoxelWorld.Editor
             }
             catch (System.Exception exception)
             {
-                Debug.LogError($"Voxel world initialization failed: {exception.Message}", m_Data);
+                Log.Exception(new InvalidOperationException("Voxel world initialization failed.", exception), m_Data);
                 return;
             }
 
@@ -319,7 +320,7 @@ namespace VoxelWorld.Editor
             }
             catch (System.Exception exception)
             {
-                Debug.LogError($"Failed to create StaticVoxelAsset at '{path}': {exception.Message}");
+                Log.Exception(new InvalidOperationException($"Failed to create StaticVoxelAsset at '{path}'.", exception));
                 DestroyImmediate(asset);
             }
         }

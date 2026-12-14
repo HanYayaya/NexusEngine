@@ -1,5 +1,4 @@
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 using YooAsset;
 
 namespace NexusEngine.Launch
@@ -14,7 +13,7 @@ namespace NexusEngine.Launch
         protected internal override void OnEnter(Fsm<LaunchComponent> fsm)
         {
             m_Completed = false;
-            ClearCacheAsync(fsm).Forget(Debug.LogException);
+            ClearCacheAsync(fsm).Forget(Log.Exception);
         }
 
         protected internal override void OnUpdate(Fsm<LaunchComponent> fsm, float elapseSeconds, float realElapseSeconds)
@@ -37,12 +36,12 @@ namespace NexusEngine.Launch
 
             if (operation.Status == EOperationStatus.Succeeded)
             {
-                Debug.Log("资源缓存清理完成");
+                Log.Info("资源缓存清理完成");
                 window.SetStatus("资源缓存清理完成");
             }
             else
             {
-                Debug.LogWarning($"资源缓存清理失败，继续启动：{operation.Error}");
+                Log.Warning("资源缓存清理失败，继续启动：{0}", operation.Error);
                 window.SetStatus("资源缓存清理未完成，继续启动...");
             }
 

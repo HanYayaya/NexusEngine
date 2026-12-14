@@ -17,7 +17,7 @@ namespace NexusEngine.Launch
         protected internal override void OnEnter(Fsm<LaunchComponent> fsm)
         {
             m_Initialized = false;
-            InitializeAsync(fsm.Owner).Forget(Debug.LogException);
+            InitializeAsync(fsm.Owner).Forget(Log.Exception);
         }
 
         protected internal override void OnUpdate(Fsm<LaunchComponent> fsm, float elapseSeconds, float realElapseSeconds)
@@ -38,7 +38,7 @@ namespace NexusEngine.Launch
 
             launch.Settings = settings;
 
-            YooAssets.Initialize();
+            YooAssets.Initialize(new YooAssetLogger());
 
             launch.Package = YooAssets.CreatePackage(settings.PackageName);
 

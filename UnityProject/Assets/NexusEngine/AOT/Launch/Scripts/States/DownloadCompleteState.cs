@@ -33,7 +33,7 @@ namespace NexusEngine.Launch
             var version = launch.Package.GetPackageVersion();
             PlayerPrefs.SetString("GAME_VERSION", version);
             PlayerPrefs.Save();
-            Debug.Log($"资源下载完成，版本：{version}");
+            Log.Info("资源下载完成，版本：{0}", version);
 
             launch.Downloader = null;
             m_Completed = true;

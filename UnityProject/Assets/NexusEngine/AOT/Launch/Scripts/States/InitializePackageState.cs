@@ -17,7 +17,7 @@ namespace NexusEngine.Launch
         protected internal override void OnEnter(Fsm<LaunchComponent> fsm)
         {
             m_Initialized = false;
-            InitializeAsync(fsm).Forget(Debug.LogException);
+            InitializeAsync(fsm).Forget(Log.Exception);
         }
 
         protected internal override void OnUpdate(Fsm<LaunchComponent> fsm, float elapseSeconds, float realElapseSeconds)
@@ -46,7 +46,7 @@ namespace NexusEngine.Launch
                 return;
             }
 
-            Debug.LogError($"资源初始化失败：{operation.Error}");
+            Log.Error("资源初始化失败：{0}", operation.Error);
             window.SetStatus("资源初始化失败");
 
             var tips = await ui.OpenWindowAsync<LaunchTips>();
@@ -54,7 +54,7 @@ namespace NexusEngine.Launch
                 "重试", () =>
                 {
                     ui.Close<LaunchTips>();
-                    InitializeAsync(fsm).Forget(Debug.LogException);
+                    InitializeAsync(fsm).Forget(Log.Exception);
                 },
                 "退出", () =>
                 {

@@ -20,7 +20,7 @@ namespace NexusEngine.Launch
         protected internal override void OnEnter(Fsm<LaunchComponent> fsm)
         {
             m_Initialized = false;
-            LoadCodeAsync(fsm).Forget(Debug.LogException);
+            LoadCodeAsync(fsm).Forget(Log.Exception);
         }
 
         protected internal override void OnUpdate(Fsm<LaunchComponent> fsm, float elapseSeconds, float realElapseSeconds)
@@ -78,7 +78,7 @@ namespace NexusEngine.Launch
                     entryAssembly = assembly;
                 }
 
-                Debug.Log($"热更程序集加载完成：{assembly.GetName().Name}");
+                Log.Info("热更程序集加载完成：{0}", assembly.GetName().Name);
                 loadedCount++;
                 window.SetProgress((float)loadedCount / totalCount);
             }

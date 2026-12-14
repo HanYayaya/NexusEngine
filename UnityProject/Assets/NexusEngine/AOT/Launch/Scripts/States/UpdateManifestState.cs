@@ -15,7 +15,7 @@ namespace NexusEngine.Launch
         protected internal override void OnEnter(Fsm<LaunchComponent> fsm)
         {
             m_Updated = false;
-            UpdateManifestAsync(fsm).Forget(Debug.LogException);
+            UpdateManifestAsync(fsm).Forget(Log.Exception);
         }
 
         protected internal override void OnUpdate(Fsm<LaunchComponent> fsm, float elapseSeconds, float realElapseSeconds)
@@ -69,7 +69,7 @@ namespace NexusEngine.Launch
                 return;
             }
 
-            Debug.Log($"资源清单更新完成，版本：{launch.Package.GetPackageVersion()}");
+            Log.Info("资源清单更新完成，版本：{0}", launch.Package.GetPackageVersion());
             
             window.SetStatus("资源清单更新完成");
             
@@ -78,7 +78,7 @@ namespace NexusEngine.Launch
 
         private async UniTask ShowFailureAsync(Fsm<LaunchComponent> fsm, UIComponent ui, LaunchWindow window, string error)
         {
-            Debug.LogError(error);
+            Log.Error(error);
             
             window.SetStatus("资源清单更新失败");
 
@@ -88,7 +88,7 @@ namespace NexusEngine.Launch
                 "重试", () =>
                 {
                     ui.Close<LaunchTips>();
-                    UpdateManifestAsync(fsm).Forget(Debug.LogException);
+                    UpdateManifestAsync(fsm).Forget(Log.Exception);
                 },
                 "退出", () =>
                 {

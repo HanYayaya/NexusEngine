@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using NexusEngine.Launch;
 using NexusEngine.World;
 using UnityEngine;
@@ -8,6 +9,15 @@ namespace NexusEngine
     {
         private static Entry s_Instance;
         private Scene m_Root { get; set; }
+
+#if UNITY_EDITOR
+        // 编辑模式下 Inspector 也需要输出日志。进入 Play Mode 时沿用同一份注册。
+        [UnityEditor.InitializeOnLoadMethod]
+#endif
+        private static void RegisterConsoleWriter()
+        {
+            Log.AddWriter(new UnityLogWriter());
+        }
         
         public void Awake()
         {
@@ -19,6 +29,11 @@ namespace NexusEngine
 
             s_Instance = this;
             DontDestroyOnLoad(gameObject);
+#if !UNITY_EDITOR
+            RegisterConsoleWriter();
+#endif
+            UniTaskScheduler.UnobservedTaskException += Log.Exception;
+
             TimeInfo.SampleFrame();
             m_Root = Scene.CreateRoot("Root");
 
@@ -45,6 +60,11 @@ namespace NexusEngine
             }
             finally
             {
+                UniTaskScheduler.UnobservedTaskException -= Log.Exception;
+                Log.Clear();
+#if UNITY_EDITOR
+                RegisterConsoleWriter();
+#endif
                 m_Root = null;
                 s_Instance = null;
             }

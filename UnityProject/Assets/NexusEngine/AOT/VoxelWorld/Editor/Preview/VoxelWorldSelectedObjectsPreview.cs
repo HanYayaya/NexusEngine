@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using VoxelWorld.Runtime;
+using Log = NexusEngine.Log;
 using RuntimeVoxelWorld = VoxelWorld.Runtime.VoxelWorld;
 
 namespace VoxelWorld.Editor
@@ -48,7 +49,7 @@ namespace VoxelWorld.Editor
                     }
                     catch (System.Exception exception)
                     {
-                        Debug.LogException(exception, map);
+                        Log.Exception(exception, map);
                     }
                 }
             }

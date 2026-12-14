@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using YooAsset;
-using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 
 namespace NexusEngine.Resource
@@ -68,7 +67,7 @@ namespace NexusEngine.Resource
                 }
                 else
                 {
-                    Debug.LogWarning($"资源包预加载失败：{info.AssetPath}，{handle.Error}");
+                    Log.Warning("资源包预加载失败：{0}，{1}", info.AssetPath, handle.Error);
                     handle.Release();
                 }
 

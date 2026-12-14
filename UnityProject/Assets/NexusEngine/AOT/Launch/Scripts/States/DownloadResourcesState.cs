@@ -20,7 +20,7 @@ namespace NexusEngine.Launch
         {
             m_Downloaded = false;
             m_Downloader = fsm.Owner.Downloader;
-            DownloadAsync(fsm).Forget(Debug.LogException);
+            DownloadAsync(fsm).Forget(Log.Exception);
         }
 
         protected internal override void OnUpdate(Fsm<LaunchComponent> fsm, float elapseSeconds, float realElapseSeconds)
@@ -62,7 +62,7 @@ namespace NexusEngine.Launch
                 return;
             }
 
-            Debug.LogError($"资源下载失败：{downloader.Error}");
+            Log.Error("资源下载失败：{0}", downloader.Error);
             m_Window.SetStatus("资源下载失败");
 
             var tips = await ui.OpenWindowAsync<LaunchTips>();

@@ -1,6 +1,5 @@
 using Cysharp.Threading.Tasks;
 using NexusEngine.Resource;
-using UnityEngine;
 
 namespace NexusEngine.Launch
 {
@@ -14,7 +13,7 @@ namespace NexusEngine.Launch
         protected internal override void OnEnter(Fsm<LaunchComponent> fsm)
         {
             m_Completed = false;
-            PreloadAsync(fsm).Forget(Debug.LogException);
+            PreloadAsync(fsm).Forget(Log.Exception);
         }
 
         protected internal override void OnUpdate(Fsm<LaunchComponent> fsm, float elapseSeconds, float realElapseSeconds)

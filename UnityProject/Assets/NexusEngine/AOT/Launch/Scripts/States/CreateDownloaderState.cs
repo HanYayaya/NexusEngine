@@ -15,7 +15,7 @@ namespace NexusEngine.Launch
         protected internal override void OnEnter(Fsm<LaunchComponent> fsm)
         {
             m_Ready = false;
-            CreateDownloaderAsync(fsm).Forget(Debug.LogException);
+            CreateDownloaderAsync(fsm).Forget(Log.Exception);
         }
 
         protected internal override void OnUpdate(Fsm<LaunchComponent> fsm, float elapseSeconds, float realElapseSeconds)

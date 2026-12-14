@@ -80,7 +80,7 @@ namespace NexusEngine.World.Editor
                         }
                         catch (Exception e)
                         {
-                            Debug.LogError(e);
+                            Log.Exception(e);
                         }
 
                         fieldInfo.SetValue(entity, value);
@@ -92,7 +92,7 @@ namespace NexusEngine.World.Editor
             }
             catch (Exception e)
             {
-                Debug.Log($"component view error: {entity.GetType().FullName} {e}");
+                Log.Exception(new InvalidOperationException($"Component view error: {entity?.GetType().FullName}", e));
             }
         }
     }

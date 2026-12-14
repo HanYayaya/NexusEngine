@@ -1,5 +1,4 @@
 using NexusEngine.UI;
-using UnityEngine;
 
 namespace NexusEngine.Launch
 {
@@ -16,7 +15,7 @@ namespace NexusEngine.Launch
             ui.Close<LaunchWindow>();
             launch.Window = null;
 
-            Debug.Log("游戏启动完成");
+            Log.Info("游戏启动完成");
             
             fsm.Owner.Dispose();
         }
