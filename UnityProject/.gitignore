@@ -65,6 +65,8 @@ crashlytics-build.properties
 [Hh]ybridCLRData/
 [Aa]ssets/HybridCLRGenerate/
 [Aa]ssets/HybridCLRGenerate.meta
+[Aa]ssets/AssetRaw/DLL/*.dll.bytes
+[Aa]ssets/AssetRaw/DLL/*.dll.bytes.meta
 
 
 #AATemp

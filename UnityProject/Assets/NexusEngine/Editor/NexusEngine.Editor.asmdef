@@ -1,0 +1,7 @@
+{
+    "name": "NexusEngine.Editor",
+    "rootNamespace": "NexusEngine.Editor",
+    "references": ["NexusEngine.AOT", "HybridCLR.Editor"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
