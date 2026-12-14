@@ -1,7 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 using YooAsset;
+using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 
 namespace NexusEngine.Resource
@@ -9,61 +10,70 @@ namespace NexusEngine.Resource
     public sealed class ResourceManager : IResourceManager
     {
         private readonly ResourcePackage m_Package;
+        private readonly ResourceCache m_Cache;
 
         public ResourceManager(ResourcePackage package)
         {
             m_Package = package;
+            m_Cache = new ResourceCache(package);
         }
 
-        public AssetInfo[] GetAssetInfos(string[] tags)
+        public AssetObject LoadAsset<T>(string location) where T : Object
         {
-            return m_Package.GetAssetInfos(tags);
+            var assetInfo = m_Package.GetAssetInfo(location, typeof(T));
+            return m_Cache.Load(assetInfo);
         }
 
-        public AssetHandle LoadAssetAsync(AssetInfo assetInfo, uint priority = 0)
+        public UniTask<AssetObject> LoadAssetAsync<T>(string location, uint priority = 0) where T : Object
         {
-            return m_Package.LoadAssetAsync(assetInfo, priority);
+            var assetInfo = m_Package.GetAssetInfo(location, typeof(T));
+            return m_Cache.LoadAsync(assetInfo, priority);
         }
 
-        public AssetHandle LoadAssetAsync<T>(string location, uint priority = 0) where T : UnityEngine.Object
+        public async UniTask<AssetHandle> LoadAssetHandleAsync<T>(string location, uint priority = 0) where T : Object
         {
-            return m_Package.LoadAssetAsync<T>(location, priority);
+            var handle = m_Package.LoadAssetAsync<T>(location, priority);
+            await handle;
+            if (handle.Status == EOperationStatus.Succeeded) return handle;
+
+            var error = handle.Error;
+            handle.Release();
+            throw new InvalidOperationException($"资源加载失败：{location}，{error}");
         }
 
-        public async UniTask<GameObject> InstantiateAsync(string location, Transform parent)
+        public async UniTask<BundleFileHandle[]> LoadBundlesByTagsAsync(string[] tags, Action<int, int> onProgress = null)
         {
-            var handle = m_Package.LoadAssetAsync<GameObject>(location);
-            GameObject instance = null;
-            try
+            var infos = m_Package.GetAssetInfos(tags);
+            onProgress?.Invoke(0, infos.Length);
+            if (infos.Length == 0) return Array.Empty<BundleFileHandle>();
+
+            var handles = new List<BundleFileHandle>(infos.Length);
+            var completed = 0;
+            var tasks = new UniTask[infos.Length];
+            for (var i = 0; i < infos.Length; i++)
             {
-                await handle;
-                if (handle.Status != EOperationStatus.Succeeded)
-                {
-                    throw new InvalidOperationException($"资源加载失败：{location}，{handle.Error}");
-                }
-
-                var iHandle = Object.InstantiateAsync(handle.GetAssetObject<GameObject>(), parent);
-                await iHandle;
-                
-                instance = iHandle.Result[0];
-                var reference = instance.GetComponent<AssetReference>();
-                if (reference == null)
-                {
-                    reference = instance.AddComponent<AssetReference>();
-                }
-
-                reference.Ref(handle);
-                return instance;
+                tasks[i] = LoadBundleAsync(infos[i]);
             }
-            catch
+
+            await UniTask.WhenAll(tasks);
+            return handles.ToArray();
+
+            async UniTask LoadBundleAsync(AssetInfo info)
             {
-                if (instance != null)
+                var handle = m_Package.LoadBundleFileAsync(info, 100);
+                await handle;
+                if (handle.Status == EOperationStatus.Succeeded)
                 {
-                    Object.Destroy(instance);
+                    handles.Add(handle);
+                }
+                else
+                {
+                    Debug.LogWarning($"资源包预加载失败：{info.AssetPath}，{handle.Error}");
+                    handle.Release();
                 }
 
-                handle.Release();
-                throw;
+                completed++;
+                onProgress?.Invoke(completed, infos.Length);
             }
         }
     }

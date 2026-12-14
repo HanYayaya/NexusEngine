@@ -5,7 +5,6 @@ namespace NexusEngine.ObjectPool
 {
     internal sealed class Pool
     {
-        private readonly Type m_Type;
         private readonly BaseObjectPool m_Owner;
         private readonly PoolObject[] m_Items;
         private int m_Head;
@@ -13,38 +12,31 @@ namespace NexusEngine.ObjectPool
 
         public int Count => m_Count;
 
-        private int Capacity { get; } = 32;
-
-        private double RetainSeconds { get; } = 60d;
+        private double RetainSeconds { get; }
 
         public Pool(Type type, BaseObjectPool owner)
         {
-            m_Type = type;
             m_Owner = owner;
 
-            var settings = type.GetCustomAttribute<PoolSettingsAttribute>(false);
-            if (settings != null)
-            {
-                Capacity = settings.Capacity;
-                RetainSeconds = settings.RetainSeconds;
-            }
+            var settings = type.GetCustomAttribute<PoolSettingsAttribute>(false) ?? new PoolSettingsAttribute();
 
-            m_Items = new PoolObject[Capacity];
+            m_Items = new PoolObject[settings.Capacity];
+            RetainSeconds = settings.RetainSeconds;
         }
 
-        public PoolObject Get()
+        public T Get<T>() where T : PoolObject
         {
-            PoolObject value;
-            if (m_Count > 0)
+            T value;
+            if (m_Count == 0)
             {
-                var index = (m_Head + m_Count - 1) % m_Items.Length;
-                value = m_Items[index];
-                m_Items[index] = null;
-                m_Count--;
+                value = Activator.CreateInstance<T>();
             }
             else
             {
-                value = (PoolObject)Activator.CreateInstance(m_Type);
+                m_Count--;
+                var index = (m_Head + m_Count) % m_Items.Length;
+                value = (T)m_Items[index];
+                m_Items[index] = null;
             }
 
             value.BindPool(this);
@@ -53,20 +45,14 @@ namespace NexusEngine.ObjectPool
 
         public void Return(PoolObject value)
         {
-            if (m_Owner.IsDisposed)
+            if (m_Owner.IsDisposed || m_Count == m_Items.Length)
             {
                 value.InternalPoolDestroy();
                 return;
             }
 
-            if (m_Count == m_Items.Length)
-            {
-                RemoveFirst().InternalPoolDestroy();
-            }
-
             value.ReturnTimeSeconds = m_Owner.CurrentSeconds;
-            var index = (m_Head + m_Count) % m_Items.Length;
-            m_Items[index] = value;
+            m_Items[(m_Head + m_Count) % m_Items.Length] = value;
             m_Count++;
             m_Owner.ResetClearTime();
         }

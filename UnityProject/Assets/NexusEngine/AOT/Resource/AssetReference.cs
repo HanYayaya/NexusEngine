@@ -1,30 +1,52 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace NexusEngine.Resource
 {
-    [DisallowMultipleComponent]
-    public sealed class AssetReference : MonoBehaviour
+    public sealed class AssetReference
     {
-        private readonly List<IDisposable> m_References = new List<IDisposable>();
+        private AssetObject m_Prefab;
+        
+        private Dictionary<(Component Target, string Property), AssetObject> m_Assets;
 
-        /// <summary>
-        /// 接管资源引用，在所属实例销毁时释放。
-        /// </summary>
-        public void Ref(IDisposable reference)
+        public void BindPrefab(AssetObject prefab)
         {
-            m_References.Add(reference);
+            var previous = m_Prefab;
+            m_Prefab = prefab;
+            previous?.Release();
         }
 
-        private void OnDestroy()
+        public void Bind(Component target, string property, AssetObject asset)
         {
-            foreach (var reference in m_References)
+            m_Assets ??= new Dictionary<(Component, string), AssetObject>();
+            
+            var key = (target, property);
+            m_Assets.TryGetValue(key, out var previous);
+            
+            if (asset == null)
             {
-                reference.Dispose();
+                m_Assets.Remove(key);
+            }
+            else
+            {
+                m_Assets[key] = asset;
+            }
+            
+            previous?.Release();
+        }
+
+        public void ReleaseAll()
+        {
+            if (m_Assets != null)
+            {
+                foreach (var asset in m_Assets.Values)
+                {
+                    asset.Release();
+                }
+                m_Assets.Clear();
             }
 
-            m_References.Clear();
+            BindPrefab(null);
         }
     }
 }

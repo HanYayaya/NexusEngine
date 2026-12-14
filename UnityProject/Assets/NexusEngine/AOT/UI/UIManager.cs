@@ -12,6 +12,11 @@ namespace NexusEngine.UI
         private const int WindowOrderSpan = 20;
         private const int MaxWindowsPerLayer = LayerOrderSpan / WindowOrderSpan;
 
+        private static class WindowSettings<T> where T : UIWindow
+        {
+            internal static readonly WindowAttribute Value = typeof(T).GetCustomAttribute<WindowAttribute>(false);
+        }
+
         private sealed class WindowEntry
         {
             public UILayer Layer;
@@ -55,10 +60,15 @@ namespace NexusEngine.UI
                 return (T)await entry.Completion.Task;
             }
 
-            var settings = type.GetCustomAttribute<WindowAttribute>(false);
+            var settings = WindowSettings<T>.Value;
             if (settings == null)
             {
                 throw new InvalidOperationException($"窗口 {type.Name} 需要通过 Window 特性声明资源地址。");
+            }
+
+            if (settings.Layer == UILayer.Pool)
+            {
+                throw new InvalidOperationException($"窗口 {type.Name} 不能使用保留层 UILayer.Pool。");
             }
 
             entry = new WindowEntry { Layer = settings.Layer };
@@ -119,10 +129,13 @@ namespace NexusEngine.UI
         private async UniTask LoadWindowAsync<T>(WindowEntry entry, WindowAttribute settings) where T : UIWindow, new()
         {
             var type = typeof(T);
-            var parent = m_Layers[(int)settings.Layer];
             try
             {
-                var window = await m_Pool.GetWindowAsync<T>(parent, settings);
+                var parent = m_Layers[(int)settings.Layer];
+                
+                var window = m_Pool.Get<T>();
+                await window.CreateAsync(m_Pool, settings.Location, settings.Source);
+
                 if (!IsCurrentEntry(type, entry))
                 {
                     window.Visible = false;

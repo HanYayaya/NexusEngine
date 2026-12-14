@@ -21,11 +21,14 @@ namespace NexusEngine.ObjectPool
         {
             m_CurrentSeconds += deltaSeconds;
 
-            m_IdleSeconds += deltaSeconds;
-            if (m_IdleSeconds >= ClearSeconds)
+            if (AutoClearEnabled)
             {
-                ClearAll();
-                return;
+                m_IdleSeconds += deltaSeconds;
+                if (m_IdleSeconds >= ClearSeconds)
+                {
+                    ClearAll();
+                    return;
+                }
             }
 
             foreach (var pool in m_Pools.Values)
@@ -41,20 +44,15 @@ namespace NexusEngine.ObjectPool
 
         public T Get<T>() where T : PoolObject
         {
-            return (T)Get(typeof(T));
-        }
-
-        private PoolObject Get(Type type)
-        {
-            if (!m_Pools.TryGetValue(type, out var pool))
+            var poolType = typeof(T);
+            if (!m_Pools.TryGetValue(poolType, out var pool))
             {
-                pool = new Pool(type, this);
-                m_Pools.Add(type, pool);
+                pool = new Pool(poolType, this);
+                m_Pools.Add(poolType, pool);
             }
 
             ResetClearTime();
-            
-            return pool.Get();
+            return pool.Get<T>();
         }
 
         internal void ResetClearTime()

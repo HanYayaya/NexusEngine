@@ -2,104 +2,91 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 using YooAsset;
 
 namespace NexusEngine.Resource
 {
     public class ResourceComponent : Entity, IAwake<ResourceManager>, IDestroy
     {
-        private IResourceManager m_ResourceManager;
-        private readonly List<AssetHandle> m_AssetHandles = new List<AssetHandle>();
+        private IResourceManager m_Manager { get; set; }
+        private readonly HashSet<AssetObject> m_Assets = new HashSet<AssetObject>();
+        private readonly List<BundleFileHandle> m_PreloadBundles = new List<BundleFileHandle>();
 
         public void Awake(ResourceManager resourceManager)
         {
-            m_ResourceManager = resourceManager;
+            m_Manager = resourceManager;
         }
 
-        /// <summary>
-        /// 加载资源对象，由组件持有引用并在销毁时释放。
-        /// </summary>
+        /// <summary>同步加载资源，由组件持有引用并在销毁时释放。</summary>
+        public T LoadAsset<T>(string location) where T : UnityEngine.Object
+        {
+            return RetainAsset<T>(m_Manager.LoadAsset<T>(location));
+        }
+
+        /// <summary>异步加载资源，由组件持有引用并在销毁时释放。</summary>
         public async UniTask<T> LoadAssetAsync<T>(string location) where T : UnityEngine.Object
         {
-            var handle = await LoadAssetHandleAsync<T>(location);
-            var asset = handle.GetAssetObject<T>();
-            m_AssetHandles.Add(handle);
-            return asset;
+            var instanceId = InstanceId;
+            var asset = await m_Manager.LoadAssetAsync<T>(location);
+            if (InstanceId != instanceId || instanceId == 0)
+            {
+                asset.Release();
+                throw new OperationCanceledException("资源组件已销毁，取消登记异步加载结果。");
+            }
+
+            return RetainAsset<T>(asset);
+        }
+
+        private T RetainAsset<T>(AssetObject asset) where T : UnityEngine.Object
+        {
+            if (!m_Assets.Add(asset))
+            {
+                asset.Release();
+            }
+
+            return asset.GetAsset<T>();
         }
 
         /// <summary>
         /// 等待资源加载成功后返回句柄，由调用方负责释放；加载失败时内部释放并抛出异常。
         /// </summary>
-        public async UniTask<AssetHandle> LoadAssetHandleAsync<T>(string location) where T : UnityEngine.Object
+        public UniTask<AssetHandle> LoadAssetHandleAsync<T>(string location) where T : UnityEngine.Object
         {
-            var handle = m_ResourceManager.LoadAssetAsync<T>(location);
-            try
-            {
-                await handle;
-                if (handle.Status != EOperationStatus.Succeeded)
-                {
-                    throw new InvalidOperationException($"资源加载失败：{location}，{handle.Error}");
-                }
-
-                return handle;
-            }
-            catch
-            {
-                handle.Release();
-                throw;
-            }
+            return m_Manager.LoadAssetHandleAsync<T>(location);
         }
 
         public async UniTask PreloadResourcesAsync(string[] tags, Action<int, int> onProgress = null)
         {
-            var assetInfos = m_ResourceManager.GetAssetInfos(tags);
-            onProgress?.Invoke(0, assetInfos.Length);
-            if (assetInfos.Length == 0) return;
-
-            var completedCount = 0;
-            var tasks = new UniTask[assetInfos.Length];
-            for (var i = 0; i < assetInfos.Length; i++)
+            var instanceId = InstanceId;
+            var handles = await m_Manager.LoadBundlesByTagsAsync(tags, onProgress);
+            if (InstanceId != instanceId || instanceId == 0)
             {
-                tasks[i] = PreloadAssetAsync(assetInfos[i], OnCompleted);
+                foreach (var handle in handles)
+                {
+                    handle.Release();
+                }
+
+                throw new OperationCanceledException("资源组件已销毁，取消登记预加载结果。");
             }
 
-            await UniTask.WhenAll(tasks);
-
-            void OnCompleted()
-            {
-                completedCount++;
-                onProgress?.Invoke(completedCount, assetInfos.Length);
-            }
-        }
-
-        private async UniTask PreloadAssetAsync(AssetInfo assetInfo, Action onCompleted)
-        {
-            var handle = m_ResourceManager.LoadAssetAsync(assetInfo, 100);
-            await handle;
-
-            if (handle.Status == EOperationStatus.Succeeded)
-            {
-                m_AssetHandles.Add(handle);
-            }
-            else
-            {
-                Debug.LogWarning($"资源预加载失败：{assetInfo.AssetPath}，{handle.Error}");
-                handle.Release();
-            }
-
-            onCompleted();
+            m_PreloadBundles.AddRange(handles);
         }
 
         public void OnDestroy()
         {
-            foreach (var handle in m_AssetHandles)
+            foreach (var asset in m_Assets)
+            {
+                asset.Release();
+            }
+
+            m_Assets.Clear();
+            foreach (var handle in m_PreloadBundles)
             {
                 handle.Release();
             }
 
-            m_AssetHandles.Clear();
-            m_ResourceManager = null;
+            m_PreloadBundles.Clear();
+            m_Manager = null;
         }
     }
 }

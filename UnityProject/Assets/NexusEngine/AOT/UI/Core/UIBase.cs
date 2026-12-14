@@ -1,14 +1,22 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
+using Cysharp.Threading.Tasks;
 using NexusEngine.ObjectPool;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace NexusEngine.UI
 {
-    public abstract class UIBase : PoolObject
+    public abstract partial class UIBase : PoolObject
     {
+        private static class WidgetSettings<T> where T : UIWidget
+        {
+            internal static readonly WidgetAttribute Value = typeof(T).GetCustomAttribute<WidgetAttribute>(false);
+        }
+
         private readonly List<UIBase> m_Children = new List<UIBase>();
-        private Transform m_PoolParent;
+        private UIObjectPool m_Pool;
 
         public GameObject GameObject { get; protected set; }
 
@@ -28,16 +36,23 @@ namespace NexusEngine.UI
 
         public abstract bool Visible { get; set; }
 
-        internal void Create(Transform poolParent, GameObject gameObject)
+        internal async UniTask CreateAsync(UIObjectPool pool, string location, UIResources source)
         {
             if (IsCreated || IsDestroyed) return;
 
-            m_PoolParent = poolParent;
-            
-            BindView(gameObject);
-            
-            IsCreated = true;
-            
+            try
+            {
+                GameObject = await InstantiateViewAsync(pool, location, source);
+                m_Pool = pool;
+                BindView(GameObject);
+                IsCreated = true;
+            }
+            catch
+            {
+                InternalPoolDestroy();
+                throw;
+            }
+
             OnCreate();
         }
         
@@ -108,7 +123,7 @@ namespace NexusEngine.UI
 
             Visible = false;
             Parent?.RemoveChild(this);
-            Transform.SetParent(m_PoolParent, false);
+            Transform.SetParent(m_Pool.PoolRoot, false);
 
             Dispose();
         }
@@ -121,14 +136,40 @@ namespace NexusEngine.UI
             
             if (IsCreated) OnDestroy();
 
-            IsCreated = false;
-            m_PoolParent = null;
-            
+            m_Assets.ReleaseAll();
             Object.Destroy(GameObject);
+            IsCreated = false;
+            m_Pool = null;
 
             GameObject = null;
             Transform = null;
             RectTransform = null;
+        }
+
+        protected async UniTask<T> AddWidgetAsync<T>(Transform parent = null) where T : UIWidget, new()
+        {
+            if (!IsOpen) return null;
+
+            var settings = WidgetSettings<T>.Value;
+            if (settings == null)
+            {
+                throw new InvalidOperationException($"Widget {typeof(T).Name} 需要通过 Widget 特性声明资源地址。");
+            }
+
+            var ownerId = InstanceId;
+            parent ??= Transform;
+            var widget = m_Pool.Get<T>();
+            await widget.CreateAsync(m_Pool, settings.Location, settings.Source);
+
+            if (ownerId == 0 || InstanceId != ownerId || parent == null)
+            {
+                widget.Visible = false;
+                widget.Dispose();
+                return null;
+            }
+
+            widget.Open(parent, this);
+            return widget;
         }
 
         protected void AddChild(UIBase child)

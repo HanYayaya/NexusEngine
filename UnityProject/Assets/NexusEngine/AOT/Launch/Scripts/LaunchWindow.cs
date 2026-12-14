@@ -1,9 +1,11 @@
 using NexusEngine.UI;
+using NexusEngine.ObjectPool;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace NexusEngine.Launch
 {
+    [PoolSettings(Capacity = 1)]
     [Window("LaunchWindow", UILayer.Loading, Source = UIResources.Resources)]
     public sealed class LaunchWindow : UIWindow
     {
