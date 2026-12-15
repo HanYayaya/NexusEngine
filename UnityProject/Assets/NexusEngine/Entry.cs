@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using NexusEngine.Launch;
+using NexusEngine.Resource;
 using NexusEngine.World;
 using UnityEngine;
 
@@ -37,6 +38,7 @@ namespace NexusEngine
             TimeInfo.SampleFrame();
             m_Root = Scene.CreateRoot("Root");
 
+            m_Root.AddComponent<CoroutineLockComponent>();
             m_Root.AddComponent<LaunchComponent>();
         }
     
@@ -60,6 +62,7 @@ namespace NexusEngine
             }
             finally
             {
+                AssetPackage.Shutdown();
                 UniTaskScheduler.UnobservedTaskException -= Log.Exception;
                 Log.Clear();
 #if UNITY_EDITOR

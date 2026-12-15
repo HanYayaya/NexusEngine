@@ -1,34 +1,31 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using UnityEngine.SceneManagement;
 using YooAsset;
 using Object = UnityEngine.Object;
 
 namespace NexusEngine.Resource
 {
-    public sealed class ResourceManager : IResourceManager
+    public sealed partial class AssetPackage
     {
-        private readonly ResourcePackage m_Package;
-        private readonly ResourceCache m_Cache;
-
-        public ResourceManager(ResourcePackage package)
-        {
-            m_Package = package;
-            m_Cache = new ResourceCache(package);
-        }
-
+        /// <summary>获取一份共享引用，由调用者归还或交给资源绑定管理。</summary>
         public AssetObject LoadAsset<T>(string location) where T : Object
         {
-            var assetInfo = m_Package.GetAssetInfo(location, typeof(T));
-            return m_Cache.Load(assetInfo);
+            var asset = Acquire(m_Package.GetAssetInfo(location, typeof(T)), 0);
+            if (!asset.Handle.IsDone) asset.Handle.WaitForAsyncComplete();
+            return GetResult(asset);
         }
 
-        public UniTask<AssetObject> LoadAssetAsync<T>(string location, uint priority = 0) where T : Object
+        /// <summary>并发加载共享同一个句柄，每次成功调用各持有一份引用。</summary>
+        public async UniTask<AssetObject> LoadAssetAsync<T>(string location, uint priority = 0) where T : Object
         {
-            var assetInfo = m_Package.GetAssetInfo(location, typeof(T));
-            return m_Cache.LoadAsync(assetInfo, priority);
+            var asset = Acquire(m_Package.GetAssetInfo(location, typeof(T)), priority);
+            await asset.Handle;
+            return GetResult(asset);
         }
 
+        /// <summary>绕过共享缓存，成功后由调用者释放独立句柄。</summary>
         public async UniTask<AssetHandle> LoadAssetHandleAsync<T>(string location, uint priority = 0) where T : Object
         {
             var handle = m_Package.LoadAssetAsync<T>(location, priority);
@@ -40,6 +37,19 @@ namespace NexusEngine.Resource
             throw new InvalidOperationException($"资源加载失败：{location}，{error}");
         }
 
+        public async UniTask LoadSceneAsync(string location, LoadSceneMode mode = LoadSceneMode.Single)
+        {
+            var handle = m_Package.LoadSceneAsync(location, mode);
+            await handle;
+            // 成功时由 YooAsset 在 sceneUnloaded 中释放，不能在加载完成后立即释放。
+            if (handle.Status == EOperationStatus.Succeeded) return;
+
+            var error = handle.Error;
+            handle.Release();
+            throw new InvalidOperationException($"场景加载失败：{location}，{error}");
+        }
+
+        /// <summary>按标签预加载资源包及依赖，成功的句柄由调用者逐一释放。</summary>
         public async UniTask<BundleFileHandle[]> LoadBundlesByTagsAsync(string[] tags, Action<int, int> onProgress = null)
         {
             var infos = m_Package.GetAssetInfos(tags);

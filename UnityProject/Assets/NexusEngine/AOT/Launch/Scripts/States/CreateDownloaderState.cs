@@ -1,7 +1,6 @@
 using Cysharp.Threading.Tasks;
 using NexusEngine.UI;
 using UnityEngine;
-using YooAsset;
 
 namespace NexusEngine.Launch
 {
@@ -41,8 +40,7 @@ namespace NexusEngine.Launch
             window.SetStatus("正在创建资源下载器...");
 
             var settings = launch.Settings;
-            var options = new ResourceDownloaderOptions(settings.DownloadConcurrency, settings.DownloadRetries);
-            var downloader = launch.Package.CreateResourceDownloader(options);
+            var downloader = launch.Package.CreateResourceDownloader(settings.DownloadConcurrency, settings.DownloadRetries);
             launch.Downloader = downloader;
 
             if (downloader.TotalDownloadCount == 0)

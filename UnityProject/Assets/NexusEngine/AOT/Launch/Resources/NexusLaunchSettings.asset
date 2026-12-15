@@ -24,6 +24,9 @@ MonoBehaviour:
   - GameLogic
   AotMetadataAssemblies:
   - Cinemachine.dll
+  - NexusEngine.AOT.dll
+  - System.dll
+  - UniTask.dll
   - Unity.InputSystem.dll
   - UnityEngine.CoreModule.dll
   - mscorlib.dll

@@ -8,15 +8,15 @@ namespace NexusEngine.Resource
 {
     public sealed class AssetObject
     {
-        private readonly ResourceCache m_Cache;
+        private readonly AssetPackage m_Package;
         
         private readonly Object m_Asset;
 
         internal (string Path, Type Type) Key { get; }
 
-        internal AssetObject(ResourceCache cache, (string Path, Type Type) key, AssetHandle handle)
+        internal AssetObject(AssetPackage package, (string Path, Type Type) key, AssetHandle handle)
         {
-            m_Cache = cache;
+            m_Package = package;
             Key = key;
             Handle = handle;
         }
@@ -37,13 +37,13 @@ namespace NexusEngine.Resource
         public async UniTask<GameObject> InstantiateAsync(Transform parent = null)
         {
             var prefab = GetAsset<GameObject>();
-            if (m_Cache == null) return Object.Instantiate(prefab, parent);
+            if (m_Package == null) return Object.Instantiate(prefab, parent);
 
             var operation = Object.InstantiateAsync(prefab, parent);
             await operation;
             return operation.Result[0];
         }
 
-        public void Release() => m_Cache?.Release(this);
+        public void Release() => m_Package?.Release(this);
     }
 }

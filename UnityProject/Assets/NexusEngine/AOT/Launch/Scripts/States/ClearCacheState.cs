@@ -30,8 +30,7 @@ namespace NexusEngine.Launch
             var window = launch.Window;
             window.SetStatus("正在清理未使用的资源缓存...");
 
-            var options = new ClearCacheOptions(ClearCacheMethods.ClearUnusedBundleFiles);
-            var operation = launch.Package.ClearCacheAsync(options);
+            var operation = launch.Package.ClearUnusedBundleFilesAsync();
             await operation;
 
             if (operation.Status == EOperationStatus.Succeeded)

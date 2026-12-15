@@ -8,11 +8,16 @@ namespace NexusEngine.UI
 {
     public sealed class UIResourceLoader : IUIResourceLoader
     {
-        private readonly IResourceManager m_ResourceManager;
+        private readonly AssetPackage m_Package;
 
-        public UIResourceLoader(IResourceManager resourceManager)
+        public UIResourceLoader()
         {
-            m_ResourceManager = resourceManager;
+            m_Package = AssetPackage.Default;
+        }
+
+        public UIResourceLoader(string packageName)
+        {
+            m_Package = AssetPackage.GetPackage(packageName);
         }
 
         public AssetObject LoadAsset<T>(string location, UIResources source = UIResources.Packages) where T : Object
@@ -29,7 +34,7 @@ namespace NexusEngine.UI
                     return new AssetObject(asset);
 
                 case UIResources.Packages:
-                    return m_ResourceManager.LoadAsset<T>(location);
+                    return m_Package.LoadAsset<T>(location);
 
                 default:
                     throw new ArgumentOutOfRangeException(nameof(source), source, "不支持的 UI 资源来源。");
@@ -38,7 +43,7 @@ namespace NexusEngine.UI
 
         public UniTask<AssetObject> LoadAssetAsync<T>(string location, UIResources source = UIResources.Packages) where T : Object
         {
-            return source == UIResources.Packages ? m_ResourceManager.LoadAssetAsync<T>(location) : UniTask.FromResult(LoadAsset<T>(location, source));
+            return source == UIResources.Packages ? m_Package.LoadAssetAsync<T>(location) : UniTask.FromResult(LoadAsset<T>(location, source));
         }
     }
 }

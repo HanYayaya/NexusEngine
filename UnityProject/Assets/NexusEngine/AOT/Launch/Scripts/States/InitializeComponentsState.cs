@@ -3,7 +3,6 @@ using Cysharp.Threading.Tasks;
 using NexusEngine.Resource;
 using NexusEngine.UI;
 using UnityEngine;
-using YooAsset;
 
 namespace NexusEngine.Launch
 {
@@ -38,13 +37,10 @@ namespace NexusEngine.Launch
 
             launch.Settings = settings;
 
-            YooAssets.Initialize(new YooAssetLogger());
-
-            launch.Package = YooAssets.CreatePackage(settings.PackageName);
-
-            var manager = new ResourceManager(launch.Package);
-            launch.Root.AddComponent<ResourceComponent, ResourceManager>(manager);
-            launch.UI = launch.Root.AddComponent<UIComponent, IResourceManager>(manager);
+            AssetPackage.Initialize();
+            launch.Package = AssetPackage.CreatePackage(settings.PackageName, isDefault: true);
+            launch.Root.AddComponent<ResourceComponent>();
+            launch.UI = launch.Root.AddComponent<UIComponent>();
             
             launch.Window = await launch.UI.OpenWindowAsync<LaunchWindow>();
 

@@ -7,10 +7,10 @@ namespace GameLogic
     [Preserve]
     public static class GameEntry
     {
-        public static UniTask OnEnterGame(Scene root)
+        public static async UniTask OnEnterGame(Scene root)
         {
-            // 在此接入必要的业务初始化，返回的任务完成后才会关闭启动界面。
-            return UniTask.CompletedTask;
+            var scenes = root.AddComponent<CurrentSceneComponent>();
+            await scenes.ChangeSceneAsync("World_01");
         }
     }
 }

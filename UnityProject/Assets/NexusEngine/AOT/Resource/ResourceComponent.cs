@@ -2,32 +2,38 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using UnityEngine.SceneManagement;
 using YooAsset;
 
 namespace NexusEngine.Resource
 {
-    public class ResourceComponent : Entity, IAwake<ResourceManager>, IDestroy
+    public class ResourceComponent : Entity, IAwake, IAwake<string>, IDestroy
     {
-        private IResourceManager m_Manager { get; set; }
+        private AssetPackage m_Package;
         private readonly HashSet<AssetObject> m_Assets = new HashSet<AssetObject>();
         private readonly List<BundleFileHandle> m_PreloadBundles = new List<BundleFileHandle>();
 
-        public void Awake(ResourceManager resourceManager)
+        public void Awake()
         {
-            m_Manager = resourceManager;
+            m_Package = AssetPackage.Default;
+        }
+
+        public void Awake(string packageName)
+        {
+            m_Package = AssetPackage.GetPackage(packageName);
         }
 
         /// <summary>同步加载资源，由组件持有引用并在销毁时释放。</summary>
         public T LoadAsset<T>(string location) where T : UnityEngine.Object
         {
-            return RetainAsset<T>(m_Manager.LoadAsset<T>(location));
+            return RetainAsset<T>(m_Package.LoadAsset<T>(location));
         }
 
         /// <summary>异步加载资源，由组件持有引用并在销毁时释放。</summary>
         public async UniTask<T> LoadAssetAsync<T>(string location) where T : UnityEngine.Object
         {
             var instanceId = InstanceId;
-            var asset = await m_Manager.LoadAssetAsync<T>(location);
+            var asset = await m_Package.LoadAssetAsync<T>(location);
             if (InstanceId != instanceId || instanceId == 0)
             {
                 asset.Release();
@@ -52,13 +58,18 @@ namespace NexusEngine.Resource
         /// </summary>
         public UniTask<AssetHandle> LoadAssetHandleAsync<T>(string location) where T : UnityEngine.Object
         {
-            return m_Manager.LoadAssetHandleAsync<T>(location);
+            return m_Package.LoadAssetHandleAsync<T>(location);
+        }
+
+        public UniTask LoadSceneAsync(string location, LoadSceneMode mode = LoadSceneMode.Single)
+        {
+            return m_Package.LoadSceneAsync(location, mode);
         }
 
         public async UniTask PreloadResourcesAsync(string[] tags, Action<int, int> onProgress = null)
         {
             var instanceId = InstanceId;
-            var handles = await m_Manager.LoadBundlesByTagsAsync(tags, onProgress);
+            var handles = await m_Package.LoadBundlesByTagsAsync(tags, onProgress);
             if (InstanceId != instanceId || instanceId == 0)
             {
                 foreach (var handle in handles)
@@ -86,7 +97,7 @@ namespace NexusEngine.Resource
             }
 
             m_PreloadBundles.Clear();
-            m_Manager = null;
+            m_Package = null;
         }
     }
 }

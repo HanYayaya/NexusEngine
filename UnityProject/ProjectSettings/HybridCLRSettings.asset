@@ -25,6 +25,9 @@ MonoBehaviour:
   strippedAOTDllOutputRootDir: HybridCLRData/AssembliesPostIl2CppStrip
   patchAOTAssemblies:
   - Cinemachine
+  - NexusEngine.AOT
+  - System
+  - UniTask
   - Unity.InputSystem
   - UnityEngine.CoreModule
   - mscorlib

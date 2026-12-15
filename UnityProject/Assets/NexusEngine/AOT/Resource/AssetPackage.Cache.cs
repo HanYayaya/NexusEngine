@@ -1,38 +1,12 @@
 using System;
 using System.Collections.Generic;
-using Cysharp.Threading.Tasks;
 using YooAsset;
 
 namespace NexusEngine.Resource
 {
-    internal sealed class ResourceCache
+    public sealed partial class AssetPackage
     {
-        private readonly ResourcePackage m_Package;
         private readonly Dictionary<(string Path, Type Type), AssetObject> m_Assets = new Dictionary<(string, Type), AssetObject>();
-
-        public ResourceCache(ResourcePackage package)
-        {
-            m_Package = package;
-        }
-
-        public AssetObject Load(AssetInfo assetInfo)
-        {
-            var value = Acquire(assetInfo, 0);
-            if (!value.Handle.IsDone)
-            {
-                value.Handle.WaitForAsyncComplete();
-            }
-            
-            return GetResult(value);
-        }
-
-        public async UniTask<AssetObject> LoadAsync(AssetInfo assetInfo, uint priority = 0)
-        {
-            var value = Acquire(assetInfo, priority);
-            await value.Handle;
-            
-            return GetResult(value);
-        }
 
         private AssetObject Acquire(AssetInfo assetInfo, uint priority)
         {
@@ -66,7 +40,16 @@ namespace NexusEngine.Resource
             if (value.ReferenceCount > 0) return;
 
             m_Assets.Remove(value.Key);
-            value.Handle.Release();
+            if (value.Handle.IsValid) value.Handle.Release();
+        }
+
+        private void ClearCache()
+        {
+            foreach (var asset in m_Assets.Values)
+            {
+                if (asset.Handle.IsValid) asset.Handle.Release();
+            }
+            m_Assets.Clear();
         }
     }
 }

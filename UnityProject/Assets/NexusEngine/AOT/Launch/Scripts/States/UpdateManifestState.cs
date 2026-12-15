@@ -59,8 +59,7 @@ namespace NexusEngine.Launch
 
             window.SetStatus("正在更新资源清单...");
 
-            var options = new LoadPackageManifestOptions(versionOperation.PackageVersion, 60);
-            var manifestOperation = launch.Package.LoadPackageManifestAsync(options);
+            var manifestOperation = launch.Package.LoadPackageManifestAsync(versionOperation.PackageVersion);
             await manifestOperation;
             
             if (manifestOperation.Status != EOperationStatus.Succeeded)

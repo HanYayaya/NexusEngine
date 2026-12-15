@@ -1,18 +1,17 @@
 ﻿using System;
 using Cysharp.Threading.Tasks;
-using NexusEngine.Resource;
 using NexusEngine.World;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace NexusEngine.UI
 {
-    public class UIComponent : Entity, IAwake<IResourceManager>, IUpdate, IDestroy
+    public class UIComponent : Entity, IAwake, IUpdate, IDestroy
     {
         private GameObject m_UIRoot;
         private UIManager m_UIManager;
 
-        public void Awake(IResourceManager resourceManager)
+        public void Awake()
         {
             m_UIRoot = GameObject.Find("UIRoot");
             if (m_UIRoot == null)
@@ -51,7 +50,8 @@ namespace NexusEngine.UI
                 throw new InvalidOperationException($"UIRoot 的 Pool 根节点未绑定有效的 Transform, Binder 索引：{(int)UILayer.Pool}.");
             }
 
-            var uiLoader = new UIResourceLoader(resourceManager);
+            Object.DontDestroyOnLoad(m_UIRoot);
+            var uiLoader = new UIResourceLoader();
             var pool = new UIObjectPool(poolRoot, uiLoader);
             m_UIManager = new UIManager(layers, pool);
         }
