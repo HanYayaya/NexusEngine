@@ -37,12 +37,13 @@ namespace NexusEngine.Launch
 
             launch.Settings = settings;
 
-            AssetPackage.Initialize();
-            launch.Package = AssetPackage.CreatePackage(settings.PackageName, isDefault: true);
+            var resources = ResourceSystem.Instance;
+            launch.Package = resources.CreatePackage(settings.PackageName);
+            resources.SetDefaultPackage(launch.Package);
             launch.Root.AddComponent<ResourceComponent>();
             launch.UI = launch.Root.AddComponent<UIComponent>();
             
-            launch.Window = await launch.UI.OpenWindowAsync<LaunchWindow>();
+            launch.Window = await launch.UI.OpenAsync<LaunchWindow>();
 
             m_Initialized = true;
         }

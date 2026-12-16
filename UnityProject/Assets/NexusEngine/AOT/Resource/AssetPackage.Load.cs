@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 
 namespace NexusEngine.Resource
 {
-    public sealed partial class AssetPackage
+    internal sealed partial class AssetPackage
     {
         /// <summary>获取一份共享引用，由调用者归还或交给资源绑定管理。</summary>
         public AssetObject LoadAsset<T>(string location) where T : Object

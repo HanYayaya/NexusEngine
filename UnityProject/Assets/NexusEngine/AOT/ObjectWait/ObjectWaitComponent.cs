@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using NexusEngine.World;
+using NexusEngine.Core;
 
 namespace NexusEngine
 {

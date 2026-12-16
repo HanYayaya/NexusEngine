@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Cysharp.Threading.Tasks;
-using NexusEngine.ObjectPool;
+using NexusEngine.Pooling;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -16,7 +16,11 @@ namespace NexusEngine.UI
         }
 
         private readonly List<UIBase> m_Children = new List<UIBase>();
-        private UIObjectPool m_Pool;
+        protected UIComponent UI { get; private set; }
+        private EventGroup m_Events;
+
+        /// <summary>在 OnOpen 中订阅，关闭后自动退订，隐藏时保留。</summary>
+        protected EventGroup Events => m_Events ??= new EventGroup();
 
         public GameObject GameObject { get; protected set; }
 
@@ -36,33 +40,22 @@ namespace NexusEngine.UI
 
         public abstract bool Visible { get; set; }
 
-        internal async UniTask CreateAsync(UIObjectPool pool, string location, UIResources source)
+        internal void Bind(UIComponent ui) => UI = ui;
+
+        internal void Create(GameObject view)
         {
-            if (IsCreated || IsDestroyed) return;
-
-            try
-            {
-                GameObject = await InstantiateViewAsync(pool, location, source);
-                m_Pool = pool;
-                BindView(GameObject);
-                IsCreated = true;
-            }
-            catch
-            {
-                InternalPoolDestroy();
-                throw;
-            }
-
+            BindView(view);
+            IsCreated = true;
             OnCreate();
         }
-        
+
         protected virtual void BindView(GameObject gameObject)
         {
             GameObject = gameObject;
             Transform = gameObject.transform;
             RectTransform = Transform as RectTransform;
         }
-        
+
         internal void Open(Transform parent, UIBase owner)
         {
             if (!IsCreated || IsOpen) return;
@@ -70,14 +63,16 @@ namespace NexusEngine.UI
             owner?.AddChild(this);
             Transform.SetParent(parent, false);
             IsOpen = true;
-            
+
+            var instanceId = InstanceId;
             OnOpen();
+            if (InstanceId != instanceId) return;
 
             Refresh();
-            
-            Visible = true;
+
+            if (InstanceId == instanceId) Visible = true;
         }
-        
+
         public void Refresh()
         {
             if (!IsOpen) return;
@@ -95,7 +90,7 @@ namespace NexusEngine.UI
             if (!IsOpen || !Visible) return;
 
             OnUpdate(deltaSeconds, unscaledDeltaSeconds);
-            
+
             int index = 0;
             while (index < m_Children.Count)
             {
@@ -108,39 +103,33 @@ namespace NexusEngine.UI
             }
         }
 
-        internal void Close()
+        internal void Close() => Recycle(UI != null && !UI.IsDisposed && Transform != null);
+
+        internal void Discard() => Recycle(false);
+
+        protected sealed override void OnRecycle()
         {
-            if (!IsOpen) return;
-
+            bool wasOpen = IsOpen;
             IsOpen = false;
-            
-            OnClose();
-
-            for (int i = m_Children.Count - 1; i >= 0; i--)
-            {
-                m_Children[i].Close();
-            }
-
-            Visible = false;
+            m_Events?.Clear();
+            if (wasOpen) OnClose();
+            for (int i = m_Children.Count - 1; i >= 0; --i) m_Children[i].Close();
             Parent?.RemoveChild(this);
-            Transform.SetParent(m_Pool.PoolRoot, false);
-
-            Dispose();
+            if (IsCreated && Transform != null && UI != null)
+            {
+                Visible = false;
+                Transform.SetParent(UI.PoolRoot, false);
+            }
+            UI = null;
         }
 
-        internal virtual void Destroy()
+        protected internal sealed override void OnRelease()
         {
-            if (IsDestroyed) return;
-
             IsDestroyed = true;
-            
             if (IsCreated) OnDestroy();
-
-            m_Assets.ReleaseAll();
+            Assets.ReleaseAll();
             Object.Destroy(GameObject);
             IsCreated = false;
-            m_Pool = null;
-
             GameObject = null;
             Transform = null;
             RectTransform = null;
@@ -156,15 +145,13 @@ namespace NexusEngine.UI
                 throw new InvalidOperationException($"Widget {typeof(T).Name} 需要通过 Widget 特性声明资源地址。");
             }
 
-            var ownerId = InstanceId;
+            ObjectRef<UIBase> owner = this;
             parent ??= Transform;
-            var widget = m_Pool.Get<T>();
-            await widget.CreateAsync(m_Pool, settings.Location, settings.Source);
+            var widget = await UI.CreateAsync<T>(settings.Location, settings.Source);
 
-            if (ownerId == 0 || InstanceId != ownerId || parent == null)
+            if (owner.Value == null || parent == null)
             {
-                widget.Visible = false;
-                widget.Dispose();
+                widget.Close();
                 return null;
             }
 
@@ -187,24 +174,19 @@ namespace NexusEngine.UI
             }
         }
 
-        protected sealed override void OnPoolDestroy()
-        {
-            Destroy();
-        }
-
         protected virtual void OnCreate()
         {
-            
+
         }
-        
+
         protected virtual void OnOpen()
         {
-            
+
         }
-        
+
         protected virtual void OnRefresh()
         {
-            
+
         }
 
         protected virtual void OnUpdate(float deltaSeconds, float unscaledDeltaSeconds)

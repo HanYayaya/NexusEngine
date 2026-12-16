@@ -1,15 +1,15 @@
 using Cysharp.Threading.Tasks;
+using NexusEngine.Core;
 using NexusEngine.Launch;
+using NexusEngine.Pooling;
 using NexusEngine.Resource;
-using NexusEngine.World;
 using UnityEngine;
 
 namespace NexusEngine
 {
     public class Entry : MonoBehaviour
     {
-        private static Entry s_Instance;
-        private Scene m_Root { get; set; }
+        private World m_World;
 
 #if UNITY_EDITOR
         // 编辑模式下 Inspector 也需要输出日志。进入 Play Mode 时沿用同一份注册。
@@ -22,13 +22,7 @@ namespace NexusEngine
         
         public void Awake()
         {
-            if (s_Instance != null && s_Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            s_Instance = this;
+            m_World = World.Create();
             DontDestroyOnLoad(gameObject);
 #if !UNITY_EDITOR
             RegisterConsoleWriter();
@@ -36,40 +30,40 @@ namespace NexusEngine
             UniTaskScheduler.UnobservedTaskException += Log.Exception;
 
             TimeInfo.SampleFrame();
-            m_Root = Scene.CreateRoot("Root");
+            m_World.AddSingleton<EventSystem>();
+            m_World.AddSingleton<ResourceSystem>();
+            m_World.AddSingleton<ObjectPool>();
 
-            m_Root.AddComponent<CoroutineLockComponent>();
-            m_Root.AddComponent<LaunchComponent>();
+            var root = m_World.CreateScene("Root");
+
+            root.AddComponent<CoroutineLockComponent>();
+            root.AddComponent<LaunchComponent>();
         }
     
         public void Update()
         {
-            if (m_Root == null)
-                return;
+            if (m_World == null) return;
 
             TimeInfo.SampleFrame();
-            m_Root.Update(TimeInfo.DeltaTime, TimeInfo.UnscaledDeltaTime);
+            m_World.Update(TimeInfo.DeltaTime, TimeInfo.UnscaledDeltaTime);
         }
     
         public void OnDestroy()
         {
-            if (s_Instance != this)
-                return;
+            if (m_World == null) return;
 
             try
             {
-                m_Root?.Dispose();
+                m_World.Dispose();
             }
             finally
             {
-                AssetPackage.Shutdown();
                 UniTaskScheduler.UnobservedTaskException -= Log.Exception;
                 Log.Clear();
 #if UNITY_EDITOR
                 RegisterConsoleWriter();
 #endif
-                m_Root = null;
-                s_Instance = null;
+                m_World = null;
             }
         }
     }

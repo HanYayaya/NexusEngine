@@ -1,15 +1,16 @@
-﻿using System;
-using Cysharp.Threading.Tasks;
-using NexusEngine.World;
+using System;
+using NexusEngine.Resource;
+using NexusEngine.Core;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace NexusEngine.UI
 {
-    public class UIComponent : Entity, IAwake, IUpdate, IDestroy
+    public sealed partial class UIComponent : Entity, IAwake, IUpdate, IDestroy
     {
         private GameObject m_UIRoot;
-        private UIManager m_UIManager;
+        private ResourceComponent m_Resource;
+        internal Transform PoolRoot { get; private set; }
 
         public void Awake()
         {
@@ -51,42 +52,19 @@ namespace NexusEngine.UI
             }
 
             Object.DontDestroyOnLoad(m_UIRoot);
-            var uiLoader = new UIResourceLoader();
-            var pool = new UIObjectPool(poolRoot, uiLoader);
-            m_UIManager = new UIManager(layers, pool);
-        }
-        
-        public void Update(float elapseSeconds, float realElapseSeconds)
-        {
-            m_UIManager.Update(elapseSeconds, realElapseSeconds);
-        }
-        
-        public async UniTask<T> OpenWindowAsync<T>() where T : UIWindow, new()
-        {
-            return await m_UIManager.OpenAsync<T>();
-        }
-        
-        public void Hide<T>() where T : UIWindow
-        {
-            m_UIManager.Hide<T>();
-        }
-        
-        public void Close<T>() where T : UIWindow
-        {
-            m_UIManager.Close<T>();
+            PoolRoot = poolRoot;
+            m_Resource = Root.GetComponent<ResourceComponent>();
+            InitializeLayers(layers);
         }
 
         public void OnDestroy()
         {
-            m_UIManager?.Dispose();
-            m_UIManager = null;
-
-            if (m_UIRoot != null)
-            {
-                Object.Destroy(m_UIRoot);
-            }
-
+            CloseWindows();
+            if (m_UIRoot != null) Object.Destroy(m_UIRoot);
             m_UIRoot = null;
+            PoolRoot = null;
+            m_Resource = null;
+            m_Layers = null;
         }
     }
 }

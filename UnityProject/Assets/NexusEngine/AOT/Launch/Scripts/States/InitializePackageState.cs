@@ -49,7 +49,7 @@ namespace NexusEngine.Launch
             Log.Error("资源初始化失败：{0}", operation.Error);
             window.SetStatus("资源初始化失败");
 
-            var tips = await ui.OpenWindowAsync<LaunchTips>();
+            var tips = await ui.OpenAsync<LaunchTips>();
             tips.Show($"资源初始化失败，请重试。\n\n原因：{operation.Error}",
                 "重试", () =>
                 {

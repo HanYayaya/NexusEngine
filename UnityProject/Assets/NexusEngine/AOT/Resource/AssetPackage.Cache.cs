@@ -4,7 +4,7 @@ using YooAsset;
 
 namespace NexusEngine.Resource
 {
-    public sealed partial class AssetPackage
+    internal sealed partial class AssetPackage
     {
         private readonly Dictionary<(string Path, Type Type), AssetObject> m_Assets = new Dictionary<(string, Type), AssetObject>();
 
@@ -43,7 +43,7 @@ namespace NexusEngine.Resource
             if (value.Handle.IsValid) value.Handle.Release();
         }
 
-        private void ClearCache()
+        internal void ClearCache()
         {
             foreach (var asset in m_Assets.Values)
             {

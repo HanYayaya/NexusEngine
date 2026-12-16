@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using Cysharp.Threading.Tasks;
 using NexusEngine.Resource;
-using NexusEngine.World;
+using NexusEngine.Core;
 using UnityEngine;
 #if !UNITY_EDITOR && ENABLE_IL2CPP
 using HybridCLR;

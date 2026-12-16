@@ -1,11 +1,11 @@
-﻿using NexusEngine.UI;
-using NexusEngine.ObjectPool;
+using NexusEngine.UI;
+using NexusEngine.Pooling;
 using System;
 using UnityEngine.UI;
 
 namespace NexusEngine.Launch
 {
-    [PoolSettings(Capacity = 1)]
+    [PoolSetting(1, 60)]
     [Window("LaunchTips", UILayer.Loading, Source = UIResources.Resources)]
     public sealed class LaunchTips : UIWindow
     {

@@ -81,7 +81,7 @@ namespace NexusEngine.Launch
             
             window.SetStatus("资源清单更新失败");
 
-            var tips = await ui.OpenWindowAsync<LaunchTips>();
+            var tips = await ui.OpenAsync<LaunchTips>();
             
             tips.Show($"资源更新失败，请重试。\n\n原因：{error}",
                 "重试", () =>

@@ -2,7 +2,7 @@ using YooAsset;
 
 namespace NexusEngine.Resource
 {
-    public sealed partial class AssetPackage
+    internal sealed partial class AssetPackage
     {
         public InitializePackageOperation InitializePackageAsync(InitializePackageOptions options)
         {

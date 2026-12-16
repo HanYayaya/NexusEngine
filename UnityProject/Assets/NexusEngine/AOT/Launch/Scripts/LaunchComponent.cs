@@ -1,6 +1,6 @@
 using NexusEngine.Resource;
 using NexusEngine.UI;
-using NexusEngine.World;
+using NexusEngine.Core;
 using YooAsset;
 
 namespace NexusEngine.Launch
@@ -11,7 +11,7 @@ namespace NexusEngine.Launch
 
         public LaunchSettings Settings { get; internal set; }
 
-        public AssetPackage Package { get; internal set; }
+        internal AssetPackage Package { get; set; }
 
         public ResourceDownloaderOperation Downloader { get; internal set; }
 

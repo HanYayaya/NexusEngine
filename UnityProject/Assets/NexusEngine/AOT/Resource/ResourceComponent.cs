@@ -1,4 +1,4 @@
-﻿using NexusEngine.World;
+using NexusEngine.Core;
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
@@ -15,12 +15,12 @@ namespace NexusEngine.Resource
 
         public void Awake()
         {
-            m_Package = AssetPackage.Default;
+            m_Package = ResourceSystem.Instance.Default;
         }
 
         public void Awake(string packageName)
         {
-            m_Package = AssetPackage.GetPackage(packageName);
+            m_Package = ResourceSystem.Instance.GetPackage(packageName);
         }
 
         /// <summary>同步加载资源，由组件持有引用并在销毁时释放。</summary>
@@ -32,6 +32,12 @@ namespace NexusEngine.Resource
         /// <summary>异步加载资源，由组件持有引用并在销毁时释放。</summary>
         public async UniTask<T> LoadAssetAsync<T>(string location) where T : UnityEngine.Object
         {
+            return RetainAsset<T>(await LoadAssetObjectAsync<T>(location));
+        }
+
+        /// <summary>返回一份共享引用，由调用方释放或转交给 AssetReference 管理。</summary>
+        public async UniTask<AssetObject> LoadAssetObjectAsync<T>(string location) where T : UnityEngine.Object
+        {
             var instanceId = InstanceId;
             var asset = await m_Package.LoadAssetAsync<T>(location);
             if (InstanceId != instanceId || instanceId == 0)
@@ -40,7 +46,7 @@ namespace NexusEngine.Resource
                 throw new OperationCanceledException("资源组件已销毁，取消登记异步加载结果。");
             }
 
-            return RetainAsset<T>(asset);
+            return asset;
         }
 
         private T RetainAsset<T>(AssetObject asset) where T : UnityEngine.Object

@@ -1,6 +1,6 @@
-﻿using Cysharp.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NexusEngine.Resource;
-using NexusEngine.World;
+using NexusEngine.Core;
 
 namespace GameLogic
 {
@@ -15,7 +15,7 @@ namespace GameLogic
         public UniTask ChangeSceneAsync(string location)
         {
             CurrentScene?.Dispose();
-            CurrentScene = Scene.CreateScene(this, location);
+            CurrentScene = AddChild<Scene, string>(location);
             var resource = CurrentScene.AddComponent<ResourceComponent>();
             return resource.LoadSceneAsync(location);
         }

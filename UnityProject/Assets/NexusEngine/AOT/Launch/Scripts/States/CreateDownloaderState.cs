@@ -53,7 +53,7 @@ namespace NexusEngine.Launch
             var sizeMb = Mathf.Max(downloader.TotalDownloadBytes / 1048576f, 0.1f);
             window.SetStatus("等待确认资源下载");
 
-            var tips = await ui.OpenWindowAsync<LaunchTips>();
+            var tips = await ui.OpenAsync<LaunchTips>();
             tips.Show($"发现 {downloader.TotalDownloadCount} 个资源文件需要更新，总大小 {sizeMb:F1} MB。\n是否开始下载？",
                 "下载", () =>
                 {

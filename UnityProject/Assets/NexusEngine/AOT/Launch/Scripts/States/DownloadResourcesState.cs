@@ -65,7 +65,7 @@ namespace NexusEngine.Launch
             Log.Error("资源下载失败：{0}", downloader.Error);
             m_Window.SetStatus("资源下载失败");
 
-            var tips = await ui.OpenWindowAsync<LaunchTips>();
+            var tips = await ui.OpenAsync<LaunchTips>();
             tips.Show($"资源下载失败，请重试。\n\n原因：{downloader.Error}",
                 "重试", () =>
                 {
